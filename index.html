@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Grow a Garden — 2D</title>
+<style>
+  :root{
+    --ink:#263b2b;--muted:#6d7f6b;--cream:#fff8e8;--green:#4d9b58;--green2:#2e7541;
+    --lime:#b8df73;--yellow:#ffd76b;--orange:#f49a4c;--red:#e16b58;--sky:#b9e9f4;
+    --panel:#fffdf5;--line:#e6e2c9;--shadow:0 8px 22px rgba(41,78,46,.11)
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#dff5f5 0,#eff9dc 48%,#fff5dc 100%);color:var(--ink);font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;min-height:100vh}
+  button,select{font:inherit}
+  button{border:0;cursor:pointer;transition:transform .12s,filter .12s}
+  button:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.04)}
+  button:disabled{opacity:.48;cursor:not-allowed}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px clamp(14px,3vw,34px);background:rgba(255,255,255,.75);backdrop-filter:blur(8px);border-bottom:1px solid #dcebd8;position:sticky;top:0;z-index:5}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:1000;font-size:clamp(19px,2.5vw,27px);letter-spacing:-.8px}
+  .brand-mark{width:43px;height:43px;border-radius:15px;background:#78bd65;display:grid;place-items:center;font-size:25px;box-shadow:inset 0 -4px rgba(31,97,41,.15)}
+  .top-stats{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+  .pill{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);padding:8px 12px;border-radius:999px;font-weight:850;font-size:13px;box-shadow:0 2px 5px rgba(0,0,0,.03)}
+  .pill strong{font-variant-numeric:tabular-nums}
+  .weather-dot{width:9px;height:9px;border-radius:50%;background:#98b7a0;display:inline-block}
+  .page{max-width:1450px;margin:auto;padding:20px clamp(12px,2.5vw,30px) 45px}
+  .hero{display:grid;grid-template-columns:1.25fr .75fr;gap:14px;margin-bottom:16px}
+  .welcome,.weather-card{border-radius:22px;padding:18px 21px;box-shadow:var(--shadow);border:1px solid rgba(255,255,255,.8)}
+  .welcome{background:linear-gradient(120deg,#fffdf4,#eaf8d9);display:flex;align-items:center;justify-content:space-between;overflow:hidden;min-height:120px}
+  .welcome h1{font-size:clamp(23px,3vw,34px);margin:0 0 7px;letter-spacing:-1px}
+  .welcome p{color:var(--muted);margin:0;font-size:14px;line-height:1.45;max-width:540px}
+  .welcome-art{font-size:clamp(42px,7vw,75px);filter:drop-shadow(0 6px 2px rgba(49,94,48,.14));padding:0 15px}
+  .weather-card{background:linear-gradient(135deg,#e6f7fb,#f8fff0);display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .weather-card h3{margin:0 0 5px;font-size:15px}.weather-card p{margin:0;color:var(--muted);font-size:12px;line-height:1.4}
+  .weather-icon{font-size:39px;min-width:50px;text-align:center}
+  .layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,.85fr);gap:16px;align-items:start}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:21px;box-shadow:var(--shadow);overflow:hidden}
+  .panel-head{padding:15px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .panel-head h2{font-size:17px;margin:0;letter-spacing:-.3px}
+  .subtle{font-size:12px;color:var(--muted)}
+  .garden-scene{padding:16px;background:linear-gradient(180deg,#c7eff2 0 27%,#dff2b9 27% 42%,#9bcf78 42% 100%);position:relative;min-height:390px;overflow:hidden}
+  .garden-scene:before,.garden-scene:after{content:"";position:absolute;pointer-events:none;border-radius:50%;background:rgba(255,255,255,.44)}
+  .garden-scene:before{width:95px;height:25px;top:32px;right:18%}.garden-scene:after{width:130px;height:30px;top:70px;left:8%}
+  .scene-label{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;margin:0 0 13px;color:#315e39;font-weight:900;font-size:13px}
+  .farm-layout{position:relative;z-index:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+  .farm-card{background:rgba(255,252,235,.93);border:2px solid rgba(255,255,255,.9);border-radius:17px;padding:10px;box-shadow:0 5px 0 rgba(65,111,56,.18);min-width:0}
+  .farm-card.selected{outline:3px solid #ffcf59;box-shadow:0 0 0 5px rgba(255,207,89,.2),0 5px 0 rgba(65,111,56,.18)}
+  .farm-title{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;font-size:12px;font-weight:950}
+  .farm-title small{color:#64815a;font-size:10px;font-weight:800}
+  .avatar{width:25px;height:31px;display:inline-flex;position:relative;vertical-align:middle;margin-right:5px;flex-shrink:0}
+  .avatar .head{position:absolute;top:0;left:5px;width:16px;height:16px;background:var(--avatar,#e5b47d);border:2px solid rgba(50,73,48,.35);border-radius:50%}
+  .avatar .body{position:absolute;bottom:0;left:2px;width:22px;height:18px;background:var(--shirt,#68a7d7);border-radius:9px 9px 5px 5px;border:2px solid rgba(50,73,48,.25)}
+  .avatar .head:after{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(255,255,255,.13)}
+  .beds{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .bed{min-height:71px;border-radius:11px;background:linear-gradient(180deg,#b77a47,#895330);border:2px solid #75472b;box-shadow:inset 0 4px rgba(255,214,151,.15);color:#fff9df;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5px 3px;text-align:center;position:relative;overflow:hidden}
+  .bed.empty{background:repeating-linear-gradient(135deg,#b98755,#b98755 7px,#ae7d4c 7px,#ae7d4c 14px)}
+  .bed .plant{font-size:26px;line-height:1.1;filter:drop-shadow(0 2px 1px rgba(0,0,0,.18))}
+  .bed .plant.bigcarrot{font-size:34px;line-height:1}
+  .bed .plant.bigbanana{font-size:50px;line-height:.95}
+  .bed:has(.plant.bigbanana){min-height:88px}
+  .bed .bed-name{font-size:9px;font-weight:900;line-height:1.15;margin-top:3px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bed .bed-progress{font-size:8px;margin-top:3px;background:rgba(0,0,0,.25);border-radius:5px;padding:2px 5px}
+  .bed .bed-bar{width:82%;height:4px;background:rgba(255,255,255,.25);border-radius:4px;margin-top:3px;overflow:hidden}
+  .bed .bed-bar i{height:100%;display:block;background:#d4f68c;border-radius:4px}
+  .bed.ready{background:linear-gradient(160deg,#6d9f48,#477438);border-color:#3a6c34;animation:pulse 1.7s infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 3px rgba(255,225,117,.35)}}
+  .farm-empty{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;color:#f7e8cf;font-size:10px;font-weight:900}
+  .farm-empty b{font-size:22px}
+  .selected-note{padding:10px 13px;background:rgba(255,255,255,.72);border-radius:12px;margin-top:13px;font-size:11px;color:#4f7047;position:relative;z-index:1}
+  .side-stack{display:grid;gap:14px}
+  .player-list{padding:12px 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .player-chip{display:flex;align-items:center;gap:6px;padding:7px 8px;border:1px solid var(--line);background:#fff;border-radius:10px;text-align:left;font-size:11px;font-weight:850;min-width:0}
+  .player-chip.active{border:2px solid #f0bf4c;background:#fff8d9;padding:6px 7px}
+  .player-chip .avatar{transform:scale(.8);transform-origin:left center;margin-right:-3px}
+  .player-chip span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .add-player{margin:0 14px 14px;width:calc(100% - 28px);padding:10px;background:#e8f5d8;color:#32633b;border-radius:11px;font-weight:900;font-size:12px}
+  .add-player.full{background:#f8e4df;color:#9b4e40}
+  .shop-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:11px 12px 0}
+  .shop-tab{border-radius:10px;padding:9px 5px;background:#f0f2df;color:#65775b;font-size:11px;font-weight:900}
+  .shop-tab.active{background:#4b9857;color:white;box-shadow:0 3px 0 #327541}
+  .shop-content{padding:12px;max-height:470px;overflow:auto}
+  .shop-hint{font-size:11px;color:var(--muted);margin:0 0 10px;line-height:1.4}
+  .item-list{display:grid;gap:8px}
+  .shop-item{display:grid;grid-template-columns:39px minmax(0,1fr) auto;gap:8px;align-items:center;background:#fff;border:1px solid #e9e6d6;border-radius:12px;padding:8px}
+  .item-icon{width:38px;height:38px;border-radius:11px;background:#f0f6df;display:grid;place-items:center;font-size:23px}
+  .item-info b{display:block;font-size:12px}.item-info small{display:block;font-size:10px;color:var(--muted);margin-top:2px;line-height:1.25}
+  .buy-btn,.action-btn{padding:8px 10px;border-radius:9px;background:#4d9b58;color:#fff;font-size:10px;font-weight:950;white-space:nowrap}
+  .buy-btn span{display:block;font-size:9px;opacity:.9;margin-top:2px}
+  .price-old{text-decoration:line-through;color:#a5aaa0;margin-right:3px}
+  .sell-btn{background:#f0a24c;color:#503314}
+  .inventory{padding:12px;display:grid;gap:10px}
+  .inventory-line{display:flex;align-items:center;justify-content:space-between;border-bottom:1px dashed #e9e5d4;padding-bottom:8px;font-size:12px}
+  .inventory-line:last-child{border-bottom:0;padding-bottom:0}
+  .inventory-line b{font-variant-numeric:tabular-nums}
+  .inventory-tools{display:flex;gap:6px;flex-wrap:wrap}
+  .tool-chip{background:#f0f5e7;border:1px solid #e0e8d4;border-radius:9px;padding:6px 8px;font-size:10px;font-weight:850}
+  .action-panel{padding:14px}
+  .action-panel h3{font-size:14px;margin:0 0 6px}
+  .action-panel p{font-size:11px;color:var(--muted);line-height:1.45;margin:0 0 10px}
+  .action-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+  .action-btn.secondary{background:#e9f1df;color:#426b40}.action-btn.danger{background:#f8e4df;color:#9b4e40}.action-btn.gold{background:#ffdc7c;color:#6b4c10}
+  select{padding:9px;border:1px solid #dce4d0;border-radius:9px;background:white;color:var(--ink);width:100%;font-size:11px;font-weight:800}
+  .select-label{display:block;font-size:10px;color:var(--muted);font-weight:900;margin:9px 0 5px}
+  .message{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(20px);background:#263b2b;color:white;padding:11px 16px;border-radius:12px;font-size:12px;font-weight:850;box-shadow:0 8px 25px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:min(90vw,520px);text-align:center}
+  .message.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .footer-note{text-align:center;color:#74866e;font-size:10px;margin-top:15px;line-height:1.5}
+  .disabled-overlay{display:none;position:absolute;inset:0;background:rgba(255,255,255,.78);z-index:2;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px;color:#805342;font-weight:950}
+  .shop-panel{position:relative}.shop-panel.closed .disabled-overlay{display:flex}
+  .disabled-overlay b{font-size:35px;margin-bottom:7px}
+  .zombie-panel{display:none;margin-bottom:16px;border:2px solid #d7a8a0}
+  .zombie-panel.active{display:block}
+  .zombie-health{min-width:140px;text-align:right;font-size:11px;font-weight:950;color:#8e4138}
+  .hp-track{height:10px;background:#f4d9d4;border:1px solid #e4b9b1;border-radius:99px;overflow:hidden;margin-top:5px}
+  .hp-track i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#e66d57,#bb3e42);border-radius:99px;transition:width .2s}
+  .zombie-arena{display:flex;flex-wrap:wrap;gap:10px;padding:14px 16px;min-height:92px;background:linear-gradient(180deg,#f9e9e3,#f7f3df)}
+  .zombie-card{min-width:105px;padding:10px 14px;border-radius:14px;background:#fff;border:2px solid #d9aaa0;color:#743f38;font-weight:950;display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:0 4px 0 rgba(127,64,54,.12)}
+  .zombie-card .zombie-emoji{font-size:31px;line-height:1.1}
+  .zombie-card small{font-size:10px;color:#9b655c}
+  .zombie-card:active{transform:translateY(2px)}
+  .zombie-tip{padding:0 16px 14px;font-size:11px;color:#79584e;line-height:1.45}
+  .weapon-chip{background:#f9e7e2;border:1px solid #efd0c8;border-radius:9px;padding:6px 8px;font-size:10px;font-weight:900;color:#85483e}
+  .save-status{font-weight:900;color:#4c8951}
+  @media(max-width:620px){.zombie-health{min-width:115px}.zombie-arena{gap:7px}.zombie-card{min-width:88px;padding:8px}}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}.side-stack{grid-template-columns:repeat(2,minmax(0,1fr))}.shop-panel{grid-column:1/-1}.shop-content{max-height:380px}}
+  @media(max-width:620px){.topbar{align-items:flex-start;flex-direction:column}.top-stats{justify-content:flex-start}.hero{grid-template-columns:1fr}.welcome{min-height:100px}.side-stack{grid-template-columns:1fr}.farm-layout{grid-template-columns:1fr}.garden-scene{padding:12px}.beds{gap:6px}.bed{min-height:66px}.player-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="brand-mark">🌱</div><span>GROW A GARDEN</span></div>
+  <div class="top-stats">
+    <div class="pill">🪙 <strong id="coins">$50</strong></div>
+    <div class="pill"><span id="weatherDot" class="weather-dot"></span><span id="weatherName">Cerah</span></div>
+    <div class="pill">⏳ <strong id="weatherTimer">10:00</strong></div>
+    <div class="pill">👥 <strong id="playerCount">1/10</strong></div>
+  </div>
+</header>
+<main class="page">
+  <section class="hero">
+    <div class="welcome">
+      <div><h1>Kebun kecil, panen besar! 🌻</h1><p>Tanam benih, rawat kebun, panen hasilnya, lalu jual untuk mendapatkan koin. Setiap pemain memiliki satu petak kebun pribadi.</p></div>
+      <div class="welcome-art">🪴🍎</div>
+    </div>
+    <div class="weather-card"><div><h3 id="weatherTitle">Cuaca cerah</h3><p id="weatherDesc">Cuaca akan berganti setiap 10 menit. Bersiaplah menghadapi kejutan!</p></div><div class="weather-icon" id="weatherIcon">☀️</div></div>
+  </section>
+  <section class="panel zombie-panel" id="zombiePanel">
+    <div class="panel-head">
+      <div><h2>🧟 Serangan Zombie</h2><div class="subtle" id="zombieHint">Klik zombie untuk menembak dan melindungi kebunmu.</div></div>
+      <div class="zombie-health"><strong id="hpText">HP 100/100</strong><div class="hp-track"><i id="hpBar"></i></div></div>
+    </div>
+    <div class="zombie-arena" id="zombieArena"></div>
+    <div class="zombie-tip">Cara bertahan: beli pistol seharga $10 dan peluru seharga $5 untuk 10 butir di Toko Alat. Saat cuaca serangan zombie, klik zombie untuk menembaknya. Setiap zombie menyerang akan mengurangi 5 HP pemain.</div>
+  </section>
+  <section class="layout">
+    <div class="panel">
+      <div class="panel-head"><div><h2>🌳 Area Kebun</h2><div class="subtle" id="activeFarmLabel">Petak milik Pemain 1</div></div><div class="subtle">Pilih petak untuk mengelola tanaman</div></div>
+      <div class="garden-scene">
+        <div class="scene-label"><span>🌼 LAHAN PEMAIN</span><span id="farmCountLabel">1 dari 10 petak terisi</span></div>
+        <div class="farm-layout" id="farmLayout"></div>
+        <div class="selected-note" id="selectedNote">Pilih lahan milikmu, lalu tanam tunas apel gratis yang sudah tersedia.</div>
+      </div>
+      <div class="panel-head"><div><h2>🧺 Aksi Petak</h2><div class="subtle" id="bedSelectedLabel">Belum ada petak tanaman dipilih</div></div></div>
+      <div class="action-panel" id="actionPanel"><h3>Pilih salah satu bedeng</h3><p>Klik bedeng kosong untuk menanam benih, atau klik tanaman untuk melihat perawatan dan status pertumbuhannya.</p></div>
+    </div>
+    <aside class="side-stack">
+      <div class="panel">
+        <div class="panel-head"><h2>👥 Pemain & Kapasitas</h2><span class="subtle">Maksimal 10</span></div>
+        <div class="player-list" id="playerList"></div>
+        <button class="add-player" id="addPlayerBtn">＋ Tambah pemain lokal</button>
+      </div>
+      <div class="panel shop-panel" id="shopPanel">
+        <div class="panel-head"><h2>🏪 Toko Kebun</h2><span class="subtle" id="shopStatus">Buka</span></div>
+        <div class="shop-tabs">
+          <button class="shop-tab active" data-tab="seeds">🌱 Benih</button>
+          <button class="shop-tab" data-tab="sell">🧺 Jual</button>
+          <button class="shop-tab" data-tab="tools">🛠️ Alat</button>
+        </div>
+        <div class="shop-content" id="shopContent"></div>
+        <div class="disabled-overlay"><b>🌵</b><div>TOKO SEDANG TUTUP</div><small>Cuaca kemarau. Tunggu cuaca berganti untuk berbelanja.</small></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>🎒 Tas Pemain</h2><span class="subtle" id="inventoryOwner">Pemain 1</span></div>
+        <div class="inventory" id="inventory"></div>
+      </div>
+    </aside>
+  </section>
+  <div class="footer-note">Prototype 2D lokal · Progres otomatis tersimpan di penyimpanan browser (<span class="save-status" id="saveStatus">siap menyimpan</span>) · Karakter pemain dibuat faceless. Data tetap ada setelah browser ditutup, kecuali data situs dihapus.</div>
+</main>
+<div class="message" id="message"></div>
+<script>
+(() => {
+  const MAX_PLAYERS = 10;
+  const BED_COUNT = 6;
+  const WEATHER_INTERVAL = 10 * 60 * 1000;
+  const WEATHER = {
+    clear: {name:'Cerah', title:'Cuaca cerah', icon:'☀️', desc:'Cuaca normal. Tanaman tumbuh dengan kecepatan biasa.', dot:'#f6c953'},
+    rain: {name:'Hujan', title:'Hujan turun!', icon:'🌧️', desc:'Air hujan menyuburkan kebun. Semua tanaman tumbuh 5× lebih cepat.', dot:'#58a9d3'},
+    drought: {name:'Kemarau', title:'Musim kemarau', icon:'🌵', desc:'Semua toko tutup sementara. Tanaman tetap tumbuh seperti biasa.', dot:'#df9a4a'},
+    rainbow: {name:'Hujan pelangi', title:'Hujan pelangi!', icon:'🌈', desc:'Harga seluruh barang di toko turun 10% selama cuaca ini.', dot:'#bd83d9'},
+    zombie: {name:'Serangan zombie', title:'🚨 Serangan zombie!', icon:'🧟', desc:'Zombie menyerang kebun! Beli pistol dan peluru, lalu klik zombie untuk mengalahkannya. Setiap serangan mengurangi 5 HP.', dot:'#bd6258'}
+  };
+  const CROPS = [
+    {id:'apple', name:'Apel', emoji:'🍎', price:1, sell:3, grow:25_000, desc:'Buah merah yang mudah ditanam.'},
+    {id:'coconut', name:'Kelapa', emoji:'🥥', price:10, sell:20, grow:40_000, desc:'Pohon kelapa mungil.'},
+    {id:'bigcarrot', name:'Wortel besar', emoji:'🥕', price:100, sell:180, grow:55_000, desc:'Tumbuh sebesar karakter pemain.'},
+    {id:'bigbanana', name:'Pisang raksasa', emoji:'🍌', price:954, sell:1717, grow:75_000, desc:'Tinggi sekitar 2× ukuran pemain.'},
+    {id:'rainbowapple', name:'Apel pelangi', emoji:'🌈🍎', price:1000, sell:1800, grow:95_000, desc:'Apel langka dengan warna pelangi.'},
+    {id:'rainbowcoconut', name:'Kelapa pelangi', emoji:'🌈🥥', price:9999, sell:17998, grow:120_000, desc:'Kelapa ajaib yang sangat langka.'},
+    {id:'blackholeapple', name:'Apel black hole', emoji:'🕳️🍎', price:10000, sell:20000, grow:150_000, desc:'Apel misterius dengan energi kosmik.'},
+    {id:'goldenapple', name:'Apel emas', emoji:'🌟🍎', price:55555, sell:99999, grow:180_000, desc:'Apel berkilau yang sangat berharga.'},
+    {id:'goldencarrot', name:'Wortel emas', emoji:'🌟🥕', price:99999, sell:179998, grow:195_000, desc:'Wortel emas dengan nilai jual tinggi.'},
+    {id:'wasteapple', name:'Apel limbah', emoji:'🗑️🍎', price:200000, sell:360000, grow:210_000, desc:'Apel aneh yang tumbuh dari limbah.'},
+    {id:'corn', name:'Jagung', emoji:'🌽', price:555555, sell:999999, grow:225_000, desc:'Tongkol jagung jumbo.'},
+    {id:'watermelon', name:'Semangka', emoji:'🍉', price:888888, sell:1599998, grow:240_000, desc:'Semangka segar berukuran besar.'},
+    {id:'goldenwatermelon', name:'Semangka emas', emoji:'✨🍉', price:999999, sell:1799998, grow:255_000, desc:'Semangka emas yang langka.'},
+    {id:'diamondapple', name:'Apel berlian', emoji:'💎🍎', price:2000000, sell:3600000, grow:270_000, desc:'Apel berkilau seperti berlian.'},
+    {id:'zombieapple', name:'Apel zombie', emoji:'🧟🍎', price:5000000, sell:9000000, grow:285_000, desc:'Apel misterius yang terinfeksi zombie.'},
+    {id:'dates', name:'Kurma', emoji:'🌴', price:9999999, sell:17999998, grow:300_000, desc:'Buah kurma dari pohon istimewa.'},
+    {id:'icecreamtree', name:'Pohon es krim', emoji:'🍦🌳', price:10000000, sell:18000000, grow:330_000, desc:'Pohon ajaib yang menghasilkan es krim.'}
+  ];
+  const TOOLS = [
+    {id:'water', name:'Alat penyiram', emoji:'🚿', price:20, desc:'5 kali pemakaian. Mempercepat tanaman 2× selama 60 detik.'},
+    {id:'robot', name:'Robot kebun', emoji:'🤖', price:250, desc:'Pasang pada satu bedeng. Tanaman di sana tumbuh 3× lebih cepat.'},
+    {id:'shovel', name:'Sekop', emoji:'🪏', price:15, desc:'1 kali pemakaian untuk mencabut tanaman yang salah ditanam.'},
+    {id:'pistol', name:'Pistol', emoji:'🔫', price:10, desc:'Senjata untuk mengalahkan zombie. Satu klik memakai 1 peluru dan mengalahkan 1 zombie.'},
+    {id:'bullets', name:'Peluru (10 butir)', emoji:'🔸', price:5, desc:'Membeli 10 peluru untuk pistol.'}
+  ];
+  const $ = id => document.getElementById(id);
+  const clone = obj => JSON.parse(JSON.stringify(obj));
+  const newPlayer = (n) => ({
+    id:'p'+n, name:'Pemain '+n, coins:50, hp:100,
+    seeds:{apple:1}, crops:{}, tools:{water:0,robot:0,shovel:0}, weapons:{pistol:false,bullets:0},
+    beds:Array.from({length:BED_COUNT},()=>null), shirt:['#69a9da','#ed9a68','#a68ad8','#e17f9b','#6eb59c','#c09a56','#7d9bcf','#d17958','#88ae5e','#bb83b6'][n-1] || '#69a9da',
+    skin:['#e8bd91','#dca87b','#f0c9a3','#b9815e','#e4b48d'][((n-1)%5)]
+  });
+  const STORAGE_KEY = 'growGarden2D_v2';
+  const LEGACY_STORAGE_KEY = 'growGarden2D_v1';
+  const initial = () => ({players:[newPlayer(1)],activePlayer:'p1',selectedBed:null,weather:'clear',weatherEnds:Date.now()+WEATHER_INTERVAL,lastTick:Date.now(),shopTab:'seeds',zombies:[],nextZombieAttack:0});
+  let state;
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+    state = saved ? JSON.parse(saved) : initial();
+  } catch(e) { state = initial(); }
+  if(!state || !Array.isArray(state.players) || !state.players.length) state = initial();
+  state.players = state.players.slice(0,MAX_PLAYERS);
+  state.players.forEach((p,index)=>{
+    p.id = p.id || 'p'+(index+1);
+    p.name = p.name || 'Pemain '+(index+1);
+    p.coins = Number.isFinite(Number(p.coins)) ? Number(p.coins) : 50;
+    p.hp = Number.isFinite(Number(p.hp)) ? Math.max(0,Math.min(100,Number(p.hp))) : 100;
+    p.seeds = {apple:0,...(p.seeds && typeof p.seeds==='object' ? p.seeds : {})};
+    p.crops = p.crops && typeof p.crops==='object' ? p.crops : {};
+    p.tools = {water:0,robot:0,shovel:0,...(p.tools && typeof p.tools==='object' ? p.tools : {})};
+    p.weapons = {pistol:false,bullets:0,...(p.weapons && typeof p.weapons==='object' ? p.weapons : {})};
+    p.weapons.bullets = Math.max(0,Number(p.weapons.bullets)||0);
+    p.weapons.pistol = !!p.weapons.pistol;
+    p.beds = Array.isArray(p.beds) ? p.beds.slice(0,BED_COUNT) : [];
+    while(p.beds.length < BED_COUNT) p.beds.push(null);
+    p.shirt = p.shirt || '#69a9da';
+    p.skin = p.skin || '#e8bd91';
+  });
+  state.activePlayer = state.players.some(p=>p.id===state.activePlayer) ? state.activePlayer : state.players[0].id;
+  state.selectedBed = null;
+  state.weather = WEATHER[state.weather] ? state.weather : 'clear';
+  state.weatherEnds = Number(state.weatherEnds) || (Date.now()+WEATHER_INTERVAL);
+  state.zombies = Array.isArray(state.zombies) ? state.zombies : [];
+  state.nextZombieAttack = Number(state.nextZombieAttack) || (state.weather==='zombie' && state.zombies.length ? Date.now()+4000 : 0);
+  state.lastTick = Date.now();
+  const player = () => state.players.find(p=>p.id===state.activePlayer) || state.players[0];
+  const crop = id => CROPS.find(c=>c.id===id);
+  const money = n => '$'+Math.floor(n).toLocaleString('en-US');
+  const fmtTime = ms => { const sec=Math.max(0,Math.ceil(ms/1000)); return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'); };
+  let messageTimer;
+  function toast(msg){ const el=$('message'); el.textContent=msg; el.classList.add('show'); clearTimeout(messageTimer); messageTimer=setTimeout(()=>el.classList.remove('show'),2400); }
+  function save(){
+    try {
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+      const status=$('saveStatus'); if(status) status.textContent='✓ tersimpan';
+      return true;
+    } catch(e) {
+      const status=$('saveStatus'); if(status) status.textContent='gagal menyimpan';
+      return false;
+    }
+  }
+  function activeIsDrought(){ return state.weather==='drought'; }
+  function price(item){ return Math.max(1,Math.floor(item.price*(state.weather==='rainbow'?.9:1))); }
+  function multiplier(p, bed){ let m=state.weather==='rain'?5:1; if(bed?.robotInstalled) m*=3; if(bed?.wateredUntil>Date.now()) m*=2; return m; }
+  function plantProgress(bed){ if(!bed) return 0; return Math.min(1,bed.progress/bed.growMs); }
+  function addPlayer(){
+    if(state.players.length>=MAX_PLAYERS){ toast('Kapasitas penuh! Maksimal hanya 10 pemain.'); return; }
+    const p=newPlayer(state.players.length+1); state.players.push(p); state.activePlayer=p.id; state.selectedBed=null; render(); save(); toast(p.name+' berhasil masuk dan mendapat 1 tunas apel gratis!');
+  }
+  function selectPlayer(id){ if(state.players.some(p=>p.id===id)){state.activePlayer=id;state.selectedBed=null;render();save();} }
+  function selectBed(index){ state.selectedBed=index; renderAction(); renderGarden(); }
+  function renderTop(){
+    const p=player(); $('coins').textContent=money(p.coins); $('playerCount').textContent=state.players.length+'/'+MAX_PLAYERS;
+    const w=WEATHER[state.weather]||WEATHER.clear;
+    $('weatherName').textContent=w.name; $('weatherDot').style.background=w.dot; $('weatherTitle').textContent=w.title; $('weatherDesc').textContent=w.desc; $('weatherIcon').textContent=w.icon;
+    $('weatherTimer').textContent=fmtTime(state.weatherEnds-Date.now());
+    $('farmCountLabel').textContent=state.players.length+' dari '+MAX_PLAYERS+' petak terisi';
+    $('activeFarmLabel').textContent='Petak milik '+p.name; $('inventoryOwner').textContent=p.name;
+    $('shopStatus').textContent=activeIsDrought()?'Tutup':'Buka';
+    $('shopPanel').classList.toggle('closed',activeIsDrought());
+    $('addPlayerBtn').disabled=state.players.length>=MAX_PLAYERS;
+    $('addPlayerBtn').classList.toggle('full',state.players.length>=MAX_PLAYERS);
+    $('addPlayerBtn').textContent=state.players.length>=MAX_PLAYERS?'🔒 Kapasitas penuh (10/10)':'＋ Tambah pemain lokal';
+  }
+  function avatarMarkup(p){ return `<span class="avatar" style="--avatar:${p.skin};--shirt:${p.shirt}"><i class="head"></i><i class="body"></i></span>`; }
+  function renderPlayers(){
+    $('playerList').innerHTML=state.players.map(p=>`<button class="player-chip ${p.id===state.activePlayer?'active':''}" data-player="${p.id}">${avatarMarkup(p)}<span>${p.name}</span></button>`).join('');
+    $('playerList').querySelectorAll('[data-player]').forEach(b=>b.addEventListener('click',()=>selectPlayer(b.dataset.player)));
+  }
+  function renderGarden(){
+    const p=player();
+    $('farmLayout').innerHTML=state.players.map(pp=>{
+      const isActive=pp.id===p.id;
+      const beds=pp.beds.map((b,i)=>{
+        const selected=isActive && state.selectedBed===i;
+        if(!b) return `<button class="bed empty ${selected?'ready':''}" data-farm="${pp.id}" data-bed="${i}"><span class="plant">＋</span><span class="bed-name">Tanam di sini</span></button>`;
+        const c=crop(b.cropId); const prog=plantProgress(b); const ready=prog>=1;
+        const remaining=Math.max(0,b.growMs-b.progress);
+        const effects=[]; if(b.robotInstalled)effects.push('🤖'); if(b.wateredUntil>Date.now())effects.push('💧');
+        return `<button class="bed ${ready?'ready':''} ${selected?'selected':''}" data-farm="${pp.id}" data-bed="${i}"><span class="plant ${b.cropId==='bigcarrot'?'bigcarrot':b.cropId==='bigbanana'?'bigbanana':''}">${c?.emoji||'🌱'}</span><span class="bed-name">${c?.name||'Tanaman'}</span><span class="bed-progress">${ready?'SIAP PANEN':fmtTime(remaining)} ${effects.join('')}</span><span class="bed-bar"><i style="width:${Math.round(prog*100)}%"></i></span></button>`;
+      }).join('');
+      return `<div class="farm-card ${isActive?'selected':''}"><div class="farm-title"><span>${avatarMarkup(pp)}${pp.name}</span><small>${isActive?'KEBUNKU':'PETAK'}</small></div><div class="beds">${beds}</div></div>`;
+    }).join('');
+    $('farmLayout').querySelectorAll('[data-farm]').forEach(b=>b.addEventListener('click',()=>{
+      const id=b.dataset.farm; const i=Number(b.dataset.bed);
+      if(id!==state.activePlayer){selectPlayer(id); state.selectedBed=i; render(); return;}
+      selectBed(i);
+    }));
+    const selected=state.selectedBed;
+    $('selectedNote').textContent=selected===null?'Pilih salah satu bedeng di kebunmu. Setiap pemain memiliki 6 tempat tanam di dalam satu petak kebun.':'Bedeng '+(selected+1)+' dipilih. Lihat bagian Aksi Petak untuk menanam atau merawat tanaman.';
+  }
+  function renderAction(){
+    const p=player(), idx=state.selectedBed, panel=$('actionPanel');
+    $('bedSelectedLabel').textContent=idx===null?'Belum ada petak tanaman dipilih':'Bedeng '+(idx+1)+' · '+p.name;
+    if(idx===null){panel.innerHTML='<h3>Pilih salah satu bedeng</h3><p>Klik bedeng kosong untuk menanam benih, atau klik tanaman untuk melihat perawatan dan status pertumbuhannya.</p>';return;}
+    const b=p.beds[idx];
+    if(!b){
+      const seeds=CROPS.filter(c=>(p.seeds[c.id]||0)>0);
+      panel.innerHTML=`<h3>🌱 Tanam benih</h3><p>Pilih benih dari tas, lalu tekan tombol tanam. Kamu mendapat satu tunas apel gratis saat mulai bermain.</p>${seeds.length?`<label class="select-label" for="seedSelect">Benih yang tersedia</label><select id="seedSelect">${seeds.map(c=>`<option value="${c.id}">${c.emoji} ${c.name} — tersedia ${p.seeds[c.id]}</option>`).join('')}</select><div class="action-row"><button class="action-btn" id="plantBtn">🌱 Tanam sekarang</button></div>`:'<p><b>Tas benihmu kosong.</b> Kunjungi Toko Benih untuk membeli tanaman.</p>'}`;
+      const btn=$('plantBtn'); if(btn)btn.addEventListener('click',()=>plantSeed(idx,$('seedSelect').value));
+      return;
+    }
+    const c=crop(b.cropId), ready=plantProgress(b)>=1, pct=Math.round(plantProgress(b)*100);
+    const activeWater=b.wateredUntil>Date.now();
+    panel.innerHTML=`<h3>${c?.emoji||'🌱'} ${c?.name||'Tanaman'}</h3><p>${ready?'Tanaman sudah matang dan siap dipanen!':`Pertumbuhan ${pct}% · Sisa waktu dasar ${fmtTime(Math.max(0,b.growMs-b.progress))}.`} ${b.robotInstalled?'Robot aktif (3×). ':''}${activeWater?'Penyiraman aktif (2×).':''}</p><div class="action-row">${ready?'<button class="action-btn gold" id="harvestBtn">🧺 Panen</button>':''}<button class="action-btn secondary" id="waterBtn" ${p.tools.water<=0||activeWater?'disabled':''}>💧 Siram (${p.tools.water})</button><button class="action-btn secondary" id="robotBtn" ${p.tools.robot<=0||b.robotInstalled?'disabled':''}>🤖 Pasang robot (${p.tools.robot})</button><button class="action-btn danger" id="shovelBtn" ${p.tools.shovel<=0?'disabled':''}>🪏 Cabut (${p.tools.shovel})</button></div><p style="margin-top:9px;font-size:10px">${b.robotInstalled?'Robot sudah dipasang di bedeng ini. ':''}${activeWater?'Tanaman sedang mendapat efek air. ':''}Hasil panen dapat dijual di Toko Jual Hasil.</p>`;
+    $('harvestBtn')?.addEventListener('click',()=>harvest(idx));
+    $('waterBtn')?.addEventListener('click',()=>waterPlant(idx));
+    $('robotBtn')?.addEventListener('click',()=>installRobot(idx));
+    $('shovelBtn')?.addEventListener('click',()=>removePlant(idx));
+  }
+  function renderInventory(){
+    const p=player();
+    const seedCount=Object.values(p.seeds).reduce((a,b)=>a+(b||0),0);
+    const cropCount=Object.values(p.crops).reduce((a,b)=>a+(b||0),0);
+    $('inventory').innerHTML=`<div class="inventory-line"><span>🌱 Total benih</span><b>${seedCount}</b></div><div class="inventory-line"><span>🧺 Total hasil panen</span><b>${cropCount}</b></div><div class="inventory-line"><span>🪙 Saldo</span><b>${money(p.coins)}</b></div><div class="inventory-line"><span>❤️ HP pemain</span><b>${p.hp}/100</b></div><div class="inventory-tools"><span class="tool-chip">🚿 Penyiram: ${p.tools.water}</span><span class="tool-chip">🤖 Robot: ${p.tools.robot}</span><span class="tool-chip">🪏 Sekop: ${p.tools.shovel}</span><span class="weapon-chip">🔫 Pistol: ${p.weapons.pistol?'Dimiliki':'Belum ada'}</span><span class="weapon-chip">🔸 Peluru: ${p.weapons.bullets}</span></div>`;
+  }
+  function renderCombat(){
+    const panel=$('zombiePanel'), arena=$('zombieArena'), p=player();
+    const active=state.weather==='zombie';
+    panel.classList.toggle('active',active);
+    $('hpText').textContent='HP '+p.hp+'/100';
+    $('hpBar').style.width=p.hp+'%';
+    $('zombieHint').textContent=active ? (state.zombies.length ? 'Klik zombie untuk menembak. Setiap serangan zombie mengurangi 5 HP pemain.' : 'Semua zombie berhasil dikalahkan! Bertahan sampai cuaca berganti.') : 'Klik zombie untuk menembak dan melindungi kebunmu.';
+    if(!active){ arena.innerHTML=''; return; }
+    if(!state.zombies.length){ arena.innerHTML='<div style="padding:12px;color:#527d45;font-size:13px;font-weight:900">🎉 Semua zombie sudah dikalahkan. Kebun aman untuk sementara!</div>'; return; }
+    arena.innerHTML=state.zombies.map((z,i)=>`<button class="zombie-card" data-zombie="${z.id}" title="Klik untuk menembak"><span class="zombie-emoji">🧟</span><span>Zombie ${i+1}</span><small>HP ${z.hp} · Klik tembak</small></button>`).join('');
+    arena.querySelectorAll('[data-zombie]').forEach(b=>b.addEventListener('click',()=>shootZombie(b.dataset.zombie)));
+  }
+  function renderShop(){
+    const p=player(), tab=state.shopTab;
+    document.querySelectorAll('.shop-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+    const root=$('shopContent');
+    if(tab==='seeds'){
+      root.innerHTML=`<p class="shop-hint">Pilih benih untuk ditanam. ${state.weather==='rainbow'?'<b>Diskon 10% aktif!</b>':''} Harga mengikuti daftar tanaman.</p><div class="item-list">${CROPS.map(c=>{const cost=price(c);return `<div class="shop-item"><div class="item-icon">${c.emoji}</div><div class="item-info"><b>${c.name}</b><small>Harga ${money(cost)} · Jual ${money(c.sell)}<br>${c.desc}</small></div><button class="buy-btn" data-buy-seed="${c.id}">Beli<span>${money(cost)}</span></button></div>`}).join('')}</div>`;
+      root.querySelectorAll('[data-buy-seed]').forEach(b=>b.addEventListener('click',()=>buySeed(b.dataset.buySeed)));
+    } else if(tab==='sell'){
+      const found=CROPS.filter(c=>(p.crops[c.id]||0)>0);
+      root.innerHTML=`<p class="shop-hint">Jual hasil panen untuk mendapatkan koin. Harga jual per buah terlihat di setiap baris.</p>${found.length?`<div class="item-list">${found.map(c=>`<div class="shop-item"><div class="item-icon">${c.emoji}</div><div class="item-info"><b>${c.name} × ${p.crops[c.id]}</b><small>Harga jual ${money(c.sell)} / buah</small></div><button class="buy-btn sell-btn" data-sell="${c.id}">Jual<span>${money(c.sell*(p.crops[c.id]||0))}</span></button></div>`).join('')}</div><div class="action-row"><button class="action-btn gold" id="sellAllBtn">🧺 Jual semua hasil panen</button></div>`:'<div style="text-align:center;padding:24px 8px;color:#82917d"><div style="font-size:35px">🧺</div><b>Belum ada hasil panen</b><p class="shop-hint">Tanam dan panen tanaman terlebih dahulu.</p></div>'}`;
+      root.querySelectorAll('[data-sell]').forEach(b=>b.addEventListener('click',()=>sellCrop(b.dataset.sell)));
+      $('sellAllBtn')?.addEventListener('click',sellAll);
+    } else {
+      root.innerHTML=`<p class="shop-hint">Beli alat kebun dan senjata. ${state.weather==='rainbow'?'<b>Diskon 10% aktif!</b>':''}</p><div class="item-list">${TOOLS.map(t=>{const owned=t.id==='pistol'&&p.weapons.pistol;return `<div class="shop-item"><div class="item-icon">${t.emoji}</div><div class="item-info"><b>${t.name}</b><small>${t.desc}</small></div><button class="buy-btn" data-buy-tool="${t.id}" ${owned?'disabled':''}>${owned?'Dimiliki':'Beli'}<span>${owned?'':money(price(t))}</span></button></div>`}).join('')}</div>`;
+      root.querySelectorAll('[data-buy-tool]').forEach(b=>b.addEventListener('click',()=>buyTool(b.dataset.buyTool)));
+    }
+  }
+  function render(){ renderTop();renderPlayers();renderGarden();renderAction();renderInventory();renderShop();renderCombat(); }
+  function buySeed(id){
+    if(activeIsDrought())return toast('Toko tutup karena kemarau.');
+    const c=crop(id),p=player(),cost=price(c); if(p.coins<cost)return toast('Koin tidak cukup untuk membeli '+c.name+'.');
+    p.coins-=cost;p.seeds[id]=(p.seeds[id]||0)+1;render();save();toast(c.name+' berhasil dibeli!');
+  }
+  function plantSeed(idx,id){
+    const p=player(), c=crop(id); if(!c||p.beds[idx])return;
+    if((p.seeds[id]||0)<1)return toast('Benih tidak tersedia.');
+    p.seeds[id]--; p.beds[idx]={cropId:id,progress:0,growMs:c.grow,robotInstalled:false,wateredUntil:0};
+    render();save();toast(c.name+' berhasil ditanam!');
+  }
+  function harvest(idx){
+    const p=player(),b=p.beds[idx]; if(!b||plantProgress(b)<1)return toast('Tanaman belum siap dipanen.');
+    const c=crop(b.cropId);p.crops[b.cropId]=(p.crops[b.cropId]||0)+1;p.beds[idx]=null;render();save();toast('Panen '+c.name+' berhasil! Buka Toko Jual untuk mendapat koin.');
+  }
+  function buyTool(id){
+    if(activeIsDrought())return toast('Toko tutup karena kemarau.');
+    const t=TOOLS.find(x=>x.id===id),p=player();
+    if(!t)return;
+    const cost=price(t);
+    if(id==='pistol' && p.weapons.pistol)return toast('Pistol sudah kamu miliki.');
+    if(p.coins<cost)return toast('Koin tidak cukup untuk membeli '+t.name+'.');
+    p.coins-=cost;
+    if(id==='water')p.tools.water+=5;
+    else if(id==='robot'||id==='shovel')p.tools[id]=(p.tools[id]||0)+1;
+    else if(id==='pistol')p.weapons.pistol=true;
+    else if(id==='bullets')p.weapons.bullets+=10;
+    render();save();toast(id==='bullets'?'10 peluru berhasil dibeli!':t.name+' berhasil dibeli!');
+  }
+  function shootZombie(id){
+    const p=player();
+    if(state.weather!=='zombie')return;
+    if(!p.weapons.pistol)return toast('Kamu belum punya pistol. Beli di Toko Alat seharga $10.');
+    if(p.weapons.bullets<=0)return toast('Peluru habis. Beli 10 peluru seharga $5 di Toko Alat.');
+    const index=state.zombies.findIndex(z=>z.id===id);
+    if(index<0)return;
+    p.weapons.bullets--;
+    state.zombies.splice(index,1);
+    render();save();
+    toast('Dor! Zombie berhasil dikalahkan. Peluru tersisa: '+p.weapons.bullets+'.');
+  }
+  function waterPlant(idx){
+    const p=player(),b=p.beds[idx];if(!b||p.tools.water<=0||b.wateredUntil>Date.now())return;
+    p.tools.water--;b.wateredUntil=Date.now()+60_000;render();save();toast('Tanaman disiram! Kecepatan tumbuh 2× selama 60 detik.');
+  }
+  function installRobot(idx){
+    const p=player(),b=p.beds[idx];if(!b||p.tools.robot<=0||b.robotInstalled)return;
+    p.tools.robot--;b.robotInstalled=true;render();save();toast('Robot terpasang! Tanaman di bedeng ini tumbuh 3× lebih cepat.');
+  }
+  function removePlant(idx){
+    const p=player();if(!p.beds[idx])return;
+    if(p.tools.shovel<=0)return toast('Kamu belum punya sekop. Beli di Toko Alat.');
+    p.tools.shovel--;p.beds[idx]=null;render();save();toast('Tanaman dicabut. Benih yang sudah ditanam tidak dikembalikan.');
+  }
+  function sellCrop(id){
+    const p=player(),c=crop(id),qty=p.crops[id]||0;if(!qty)return;
+    p.coins+=qty*c.sell;p.crops[id]=0;render();save();toast(qty+' '+c.name+' terjual seharga '+money(qty*c.sell)+'.');
+  }
+  function sellAll(){
+    const p=player();let total=0,qty=0;
+    CROPS.forEach(c=>{const n=p.crops[c.id]||0;total+=n*c.sell;qty+=n;p.crops[c.id]=0;});
+    if(!qty)return toast('Belum ada hasil panen untuk dijual.');
+    p.coins+=total;render();save();toast(qty+' hasil panen terjual. Kamu mendapat '+money(total)+'!');
+  }
+  function changeWeather(){
+    const options=['clear','rain','drought','rainbow','zombie'];
+    let next=options[Math.floor(Math.random()*options.length)];
+    if(next===state.weather)next=options[(options.indexOf(next)+1)%options.length];
+    const previous=state.weather;
+    state.weather=next;state.weatherEnds=Date.now()+WEATHER_INTERVAL;
+    if(next==='zombie'){
+      state.zombies=Array.from({length:3},(_,i)=>({id:'z'+Date.now()+'_'+i,hp:20}));
+      state.nextZombieAttack=Date.now()+4000;
+    } else {
+      state.zombies=[];state.nextZombieAttack=0;
+    }
+    const w=WEATHER[next];toast('Cuaca berubah: '+w.name+'! '+w.desc);
+    render();save();
+  }
+  function tick(){
+    const now=Date.now(),delta=Math.max(0,Math.min(3000,now-(state.lastTick||now)));state.lastTick=now;
+    state.players.forEach(p=>p.beds.forEach(b=>{if(b&&b.progress<b.growMs){b.progress=Math.min(b.growMs,b.progress+(delta*multiplier(p,b)));}}));
+    if(now>=state.weatherEnds)changeWeather();
+    if(state.weather==='zombie' && state.zombies.length){
+      if(!state.nextZombieAttack)state.nextZombieAttack=now+4000;
+      if(now>=state.nextZombieAttack){
+        const target=player();
+        if(target.hp>0){target.hp=Math.max(0,target.hp-5);toast('Zombie menyerang '+target.name+'! HP berkurang 5.');}
+        state.nextZombieAttack=now+4000;
+        save();
+      }
+    }
+    $('weatherTimer').textContent=fmtTime(state.weatherEnds-now);
+    renderGarden();renderAction();renderTop();renderInventory();renderCombat();
+    if(Math.floor(now/1000)!==Math.floor((now-delta)/1000))save();
+  }
+  $('addPlayerBtn').addEventListener('click',addPlayer);
+  document.querySelectorAll('.shop-tab').forEach(b=>b.addEventListener('click',()=>{state.shopTab=b.dataset.tab;renderShop();document.querySelectorAll('.shop-tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===state.shopTab));}));
+  render();save();setInterval(tick,1000);
+  window.addEventListener('pagehide',save);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "grow-a-garden-2d-multiplayer",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Game berkebun 2D multiplayer lokal, maksimal 10 pemain.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "4.21.2",
+    "socket.io": "4.8.1"
+  }
+}

@@ -123,9 +123,33 @@
   @media(max-width:620px){.zombie-health{min-width:115px}.zombie-arena{gap:7px}.zombie-card{min-width:88px;padding:8px}}
   @media(max-width:900px){.layout{grid-template-columns:1fr}.side-stack{grid-template-columns:repeat(2,minmax(0,1fr))}.shop-panel{grid-column:1/-1}.shop-content{max-height:380px}}
   @media(max-width:620px){.topbar{align-items:flex-start;flex-direction:column}.top-stats{justify-content:flex-start}.hero{grid-template-columns:1fr}.welcome{min-height:100px}.side-stack{grid-template-columns:1fr}.farm-layout{grid-template-columns:1fr}.garden-scene{padding:12px}.beds{gap:6px}.bed{min-height:66px}.player-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+  .join-overlay{position:fixed;inset:0;z-index:10000;background:rgba(21,45,29,.78);display:flex;align-items:center;justify-content:center;padding:18px}
+  .join-card{width:min(440px,100%);background:#fffdf5;border:1px solid #e4eadb;border-radius:24px;padding:26px;box-shadow:0 24px 70px rgba(0,0,0,.25)}
+  .join-card h1{font-size:25px;margin:0 0 8px;color:#315d3b}.join-card p{font-size:13px;line-height:1.6;color:#6c7d6b;margin:0 0 18px}
+  .join-card label{display:block;font-weight:900;font-size:12px;margin-bottom:7px;color:#49614a}
+  .join-card input{width:100%;border:1px solid #d7e0d2;border-radius:12px;padding:12px 13px;font:inherit;font-size:14px;outline:none}
+  .join-card input:focus{border-color:#65a66e;box-shadow:0 0 0 3px rgba(101,166,110,.14)}
+  .join-card button{width:100%;margin-top:12px;border:0;border-radius:12px;padding:13px;background:#4e965b;color:white;font-weight:950;font-size:14px;cursor:pointer}
+  .join-error{min-height:18px;color:#b34c41;font-size:12px;font-weight:800;margin-top:9px}
+  .server-state{font-size:10px;color:#66816a;font-weight:900}
+  .join-info{margin:10px 14px 14px;padding:10px 12px;border-radius:11px;background:#f1f7ed;color:#587257;font-size:11px;font-weight:800;line-height:1.5}
+  .player-chip.offline{opacity:.55}
+  .player-chip.self{outline:2px solid #4e965b}
 </style>
 </head>
 <body>
+<div class="join-overlay" id="joinOverlay">
+  <form class="join-card" id="joinForm">
+    <div style="font-size:42px;margin-bottom:8px">🌱</div>
+    <h1>Masuk ke Grow a Garden</h1>
+    <p>Bergabung ke dunia kebun bersama. Satu browser menggunakan satu slot pemain. Maksimal 10 pemain dapat masuk ke server yang sama.</p>
+    <label for="playerNameInput">Nama pemain</label>
+    <input id="playerNameInput" maxlength="18" autocomplete="nickname" placeholder="Contoh: Petani123" required>
+    <button type="submit" id="joinButton">🌻 Masuk ke permainan</button>
+    <div class="join-error" id="joinError">Menghubungkan ke server lokal...</div>
+  </form>
+</div>
 <header class="topbar">
   <div class="brand"><div class="brand-mark">🌱</div><span>GROW A GARDEN</span></div>
   <div class="top-stats">
@@ -138,7 +162,7 @@
 <main class="page">
   <section class="hero">
     <div class="welcome">
-      <div><h1>Kebun kecil, panen besar! 🌻</h1><p>Tanam benih, rawat kebun, panen hasilnya, lalu jual untuk mendapatkan koin. Setiap pemain memiliki satu petak kebun pribadi.</p></div>
+      <div><h1>Kebun kecil, panen besar! 🌻</h1><p>Tanam benih, rawat kebun, panen hasilnya, lalu jual untuk mendapatkan koin. Bermain bersama hingga 10 pemain. Setiap pemain memiliki satu petak kebun pribadi yang tersinkron lewat server lokal.</p></div>
       <div class="welcome-art">🪴🍎</div>
     </div>
     <div class="weather-card"><div><h3 id="weatherTitle">Cuaca cerah</h3><p id="weatherDesc">Cuaca akan berganti setiap 10 menit. Bersiaplah menghadapi kejutan!</p></div><div class="weather-icon" id="weatherIcon">☀️</div></div>
@@ -153,7 +177,7 @@
   </section>
   <section class="layout">
     <div class="panel">
-      <div class="panel-head"><div><h2>🌳 Area Kebun</h2><div class="subtle" id="activeFarmLabel">Petak milik Pemain 1</div></div><div class="subtle">Pilih petak untuk mengelola tanaman</div></div>
+      <div class="panel-head"><div><h2>🌳 Area Kebun</h2><div class="subtle" id="activeFarmLabel">Petak milik Pemain 1</div></div><div class="subtle">Kebun pemain lain dapat dilihat, kebun sendiri dapat dikelola</div></div>
       <div class="garden-scene">
         <div class="scene-label"><span>🌼 LAHAN PEMAIN</span><span id="farmCountLabel">1 dari 10 petak terisi</span></div>
         <div class="farm-layout" id="farmLayout"></div>
@@ -166,7 +190,7 @@
       <div class="panel">
         <div class="panel-head"><h2>👥 Pemain & Kapasitas</h2><span class="subtle">Maksimal 10</span></div>
         <div class="player-list" id="playerList"></div>
-        <button class="add-player" id="addPlayerBtn">＋ Tambah pemain lokal</button>
+        <div class="join-info" id="joinInfo">Pemain lain dapat bergabung dari perangkat yang tersambung ke alamat server host.</div>
       </div>
       <div class="panel shop-panel" id="shopPanel">
         <div class="panel-head"><h2>🏪 Toko Kebun</h2><span class="subtle" id="shopStatus">Buka</span></div>
@@ -184,9 +208,10 @@
       </div>
     </aside>
   </section>
-  <div class="footer-note">Prototype 2D lokal · Progres otomatis tersimpan di penyimpanan browser (<span class="save-status" id="saveStatus">siap menyimpan</span>) · Karakter pemain dibuat faceless. Data tetap ada setelah browser ditutup, kecuali data situs dihapus.</div>
+  <div class="footer-note">Game 2D multiplayer lokal · Dunia dan progres tersimpan di server (<span class="save-status" id="saveStatus">menunggu server</span>) · Karakter faceless. Maksimal 10 pemain.</div>
 </main>
 <div class="message" id="message"></div>
+<script src="/socket.io/socket.io.js"></script>
 <script>
 (() => {
   const MAX_PLAYERS = 10;
@@ -233,39 +258,29 @@
     beds:Array.from({length:BED_COUNT},()=>null), shirt:['#69a9da','#ed9a68','#a68ad8','#e17f9b','#6eb59c','#c09a56','#7d9bcf','#d17958','#88ae5e','#bb83b6'][n-1] || '#69a9da',
     skin:['#e8bd91','#dca87b','#f0c9a3','#b9815e','#e4b48d'][((n-1)%5)]
   });
-  const STORAGE_KEY = 'growGarden2D_v2';
-  const LEGACY_STORAGE_KEY = 'growGarden2D_v1';
-  const initial = () => ({players:[newPlayer(1)],activePlayer:'p1',selectedBed:null,weather:'clear',weatherEnds:Date.now()+WEATHER_INTERVAL,lastTick:Date.now(),shopTab:'seeds',zombies:[],nextZombieAttack:0});
-  let state;
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
-    state = saved ? JSON.parse(saved) : initial();
-  } catch(e) { state = initial(); }
-  if(!state || !Array.isArray(state.players) || !state.players.length) state = initial();
-  state.players = state.players.slice(0,MAX_PLAYERS);
-  state.players.forEach((p,index)=>{
-    p.id = p.id || 'p'+(index+1);
-    p.name = p.name || 'Pemain '+(index+1);
-    p.coins = Number.isFinite(Number(p.coins)) ? Number(p.coins) : 50;
-    p.hp = Number.isFinite(Number(p.hp)) ? Math.max(0,Math.min(100,Number(p.hp))) : 100;
-    p.seeds = {apple:0,...(p.seeds && typeof p.seeds==='object' ? p.seeds : {})};
-    p.crops = p.crops && typeof p.crops==='object' ? p.crops : {};
-    p.tools = {water:0,robot:0,shovel:0,...(p.tools && typeof p.tools==='object' ? p.tools : {})};
-    p.weapons = {pistol:false,bullets:0,...(p.weapons && typeof p.weapons==='object' ? p.weapons : {})};
-    p.weapons.bullets = Math.max(0,Number(p.weapons.bullets)||0);
-    p.weapons.pistol = !!p.weapons.pistol;
-    p.beds = Array.isArray(p.beds) ? p.beds.slice(0,BED_COUNT) : [];
-    while(p.beds.length < BED_COUNT) p.beds.push(null);
-    p.shirt = p.shirt || '#69a9da';
-    p.skin = p.skin || '#e8bd91';
-  });
-  state.activePlayer = state.players.some(p=>p.id===state.activePlayer) ? state.activePlayer : state.players[0].id;
-  state.selectedBed = null;
-  state.weather = WEATHER[state.weather] ? state.weather : 'clear';
-  state.weatherEnds = Number(state.weatherEnds) || (Date.now()+WEATHER_INTERVAL);
-  state.zombies = Array.isArray(state.zombies) ? state.zombies : [];
-  state.nextZombieAttack = Number(state.nextZombieAttack) || (state.weather==='zombie' && state.zombies.length ? Date.now()+4000 : 0);
-  state.lastTick = Date.now();
+  const SESSION_KEY = 'growGarden2D_session_v1';
+  const NAME_KEY = 'growGarden2D_playerName_v1';
+  const MIGRATED_KEY = 'growGarden2D_legacy_migrated_v1';
+  const makeId = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'local-'+Date.now()+'-'+Math.random().toString(16).slice(2);
+  let sessionId = localStorage.getItem(SESSION_KEY);
+  if(!sessionId){ sessionId=makeId(); localStorage.setItem(SESSION_KEY,sessionId); }
+  let preferredName = localStorage.getItem(NAME_KEY) || '';
+  let myPlayerId = null;
+  let joined = false;
+  let socket = null;
+  let state = {players:[],activePlayer:null,selectedBed:null,weather:'clear',weatherEnds:Date.now()+WEATHER_INTERVAL,lastTick:Date.now(),shopTab:'seeds',zombies:[],nextZombieAttack:0};
+  const normalizeState = incoming => {
+    const next = incoming && typeof incoming==='object' ? incoming : {};
+    next.players = Array.isArray(next.players) ? next.players.slice(0,MAX_PLAYERS) : [];
+    next.activePlayer = myPlayerId || next.players[0]?.id || null;
+    next.selectedBed = state.selectedBed ?? null;
+    next.shopTab = state.shopTab || 'seeds';
+    next.weather = WEATHER[next.weather] ? next.weather : 'clear';
+    next.weatherEnds = Number(next.weatherEnds) || Date.now()+WEATHER_INTERVAL;
+    next.zombies = Array.isArray(next.zombies) ? next.zombies : [];
+    next.nextZombieAttack = Number(next.nextZombieAttack) || 0;
+    return next;
+  };
   const player = () => state.players.find(p=>p.id===state.activePlayer) || state.players[0];
   const crop = id => CROPS.find(c=>c.id===id);
   const money = n => '$'+Math.floor(n).toLocaleString('en-US');
@@ -273,27 +288,24 @@
   let messageTimer;
   function toast(msg){ const el=$('message'); el.textContent=msg; el.classList.add('show'); clearTimeout(messageTimer); messageTimer=setTimeout(()=>el.classList.remove('show'),2400); }
   function save(){
-    try {
-      localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
-      const status=$('saveStatus'); if(status) status.textContent='✓ tersimpan';
-      return true;
-    } catch(e) {
-      const status=$('saveStatus'); if(status) status.textContent='gagal menyimpan';
-      return false;
-    }
+    if(!joined || !socket || !socket.connected || !myPlayerId) return false;
+    const mine = state.players.find(p=>p.id===myPlayerId);
+    if(!mine) return false;
+    socket.emit('player:update', mine);
+    const status=$('saveStatus'); if(status) status.textContent='✓ tersinkron ke server';
+    return true;
   }
   function activeIsDrought(){ return state.weather==='drought'; }
   function price(item){ return Math.max(1,Math.floor(item.price*(state.weather==='rainbow'?.9:1))); }
   function multiplier(p, bed){ let m=state.weather==='rain'?5:1; if(bed?.robotInstalled) m*=3; if(bed?.wateredUntil>Date.now()) m*=2; return m; }
   function plantProgress(bed){ if(!bed) return 0; return Math.min(1,bed.progress/bed.growMs); }
-  function addPlayer(){
-    if(state.players.length>=MAX_PLAYERS){ toast('Kapasitas penuh! Maksimal hanya 10 pemain.'); return; }
-    const p=newPlayer(state.players.length+1); state.players.push(p); state.activePlayer=p.id; state.selectedBed=null; render(); save(); toast(p.name+' berhasil masuk dan mendapat 1 tunas apel gratis!');
+  function selectPlayer(id){
+    if(id!==myPlayerId){ const other=state.players.find(p=>p.id===id); toast('Kebun '+(other?.name||'pemain lain')+' hanya bisa dikelola oleh pemiliknya.'); return; }
+    state.activePlayer=myPlayerId;state.selectedBed=null;render();
   }
-  function selectPlayer(id){ if(state.players.some(p=>p.id===id)){state.activePlayer=id;state.selectedBed=null;render();save();} }
   function selectBed(index){ state.selectedBed=index; renderAction(); renderGarden(); }
   function renderTop(){
-    const p=player(); $('coins').textContent=money(p.coins); $('playerCount').textContent=state.players.length+'/'+MAX_PLAYERS;
+    const p=player(); const onlineCount=state.players.filter(x=>x.online).length; $('coins').textContent=money(p.coins); $('playerCount').textContent=onlineCount+'/'+MAX_PLAYERS;
     const w=WEATHER[state.weather]||WEATHER.clear;
     $('weatherName').textContent=w.name; $('weatherDot').style.background=w.dot; $('weatherTitle').textContent=w.title; $('weatherDesc').textContent=w.desc; $('weatherIcon').textContent=w.icon;
     $('weatherTimer').textContent=fmtTime(state.weatherEnds-Date.now());
@@ -301,13 +313,12 @@
     $('activeFarmLabel').textContent='Petak milik '+p.name; $('inventoryOwner').textContent=p.name;
     $('shopStatus').textContent=activeIsDrought()?'Tutup':'Buka';
     $('shopPanel').classList.toggle('closed',activeIsDrought());
-    $('addPlayerBtn').disabled=state.players.length>=MAX_PLAYERS;
-    $('addPlayerBtn').classList.toggle('full',state.players.length>=MAX_PLAYERS);
-    $('addPlayerBtn').textContent=state.players.length>=MAX_PLAYERS?'🔒 Kapasitas penuh (10/10)':'＋ Tambah pemain lokal';
+    $('joinInfo').textContent=onlineCount>=MAX_PLAYERS?'🔒 Kapasitas penuh (10/10 pemain online). Pemain baru belum dapat masuk.':'🌐 '+onlineCount+'/'+MAX_PLAYERS+' pemain online. Bagikan alamat server host kepada teman di jaringan yang sama.';
   }
+  function escapeHtml(value){ return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
   function avatarMarkup(p){ return `<span class="avatar" style="--avatar:${p.skin};--shirt:${p.shirt}"><i class="head"></i><i class="body"></i></span>`; }
   function renderPlayers(){
-    $('playerList').innerHTML=state.players.map(p=>`<button class="player-chip ${p.id===state.activePlayer?'active':''}" data-player="${p.id}">${avatarMarkup(p)}<span>${p.name}</span></button>`).join('');
+    $('playerList').innerHTML=state.players.map(p=>`<button class="player-chip ${p.id===myPlayerId?'active self':''} ${p.online?'':'offline'}" data-player="${p.id}">${avatarMarkup(p)}<span>${escapeHtml(p.name)}</span><small>${p.id===myPlayerId?'KAMU':p.online?'ONLINE':'OFFLINE'}</small></button>`).join('');
     $('playerList').querySelectorAll('[data-player]').forEach(b=>b.addEventListener('click',()=>selectPlayer(b.dataset.player)));
   }
   function renderGarden(){
@@ -326,7 +337,7 @@
     }).join('');
     $('farmLayout').querySelectorAll('[data-farm]').forEach(b=>b.addEventListener('click',()=>{
       const id=b.dataset.farm; const i=Number(b.dataset.bed);
-      if(id!==state.activePlayer){selectPlayer(id); state.selectedBed=i; render(); return;}
+      if(id!==myPlayerId){ const other=state.players.find(p=>p.id===id); toast('Ini kebun '+(other?.name||'pemain lain')+'. Kamu hanya dapat mengelola kebun sendiri.'); return; }
       selectBed(i);
     }));
     const selected=state.selectedBed;
@@ -334,7 +345,7 @@
   }
   function renderAction(){
     const p=player(), idx=state.selectedBed, panel=$('actionPanel');
-    $('bedSelectedLabel').textContent=idx===null?'Belum ada petak tanaman dipilih':'Bedeng '+(idx+1)+' · '+p.name;
+    $('bedSelectedLabel').textContent=idx===null?'Belum ada petak tanaman dipilih':'Bedeng '+(idx+1)+' · '+escapeHtml(p.name);
     if(idx===null){panel.innerHTML='<h3>Pilih salah satu bedeng</h3><p>Klik bedeng kosong untuk menanam benih, atau klik tanaman untuk melihat perawatan dan status pertumbuhannya.</p>';return;}
     const b=p.beds[idx];
     if(!b){
@@ -417,16 +428,10 @@
     render();save();toast(id==='bullets'?'10 peluru berhasil dibeli!':t.name+' berhasil dibeli!');
   }
   function shootZombie(id){
-    const p=player();
     if(state.weather!=='zombie')return;
-    if(!p.weapons.pistol)return toast('Kamu belum punya pistol. Beli di Toko Alat seharga $10.');
-    if(p.weapons.bullets<=0)return toast('Peluru habis. Beli 10 peluru seharga $5 di Toko Alat.');
-    const index=state.zombies.findIndex(z=>z.id===id);
-    if(index<0)return;
-    p.weapons.bullets--;
-    state.zombies.splice(index,1);
-    render();save();
-    toast('Dor! Zombie berhasil dikalahkan. Peluru tersisa: '+p.weapons.bullets+'.');
+    if(!player().weapons.pistol)return toast('Kamu belum punya pistol. Beli di Toko Alat seharga $10.');
+    if(player().weapons.bullets<=0)return toast('Peluru habis. Beli 10 peluru seharga $5 di Toko Alat.');
+    if(socket && socket.connected) socket.emit('zombie:shoot', String(id));
   }
   function waterPlant(idx){
     const p=player(),b=p.beds[idx];if(!b||p.tools.water<=0||b.wateredUntil>Date.now())return;
@@ -451,43 +456,69 @@
     if(!qty)return toast('Belum ada hasil panen untuk dijual.');
     p.coins+=total;render();save();toast(qty+' hasil panen terjual. Kamu mendapat '+money(total)+'!');
   }
-  function changeWeather(){
-    const options=['clear','rain','drought','rainbow','zombie'];
-    let next=options[Math.floor(Math.random()*options.length)];
-    if(next===state.weather)next=options[(options.indexOf(next)+1)%options.length];
-    const previous=state.weather;
-    state.weather=next;state.weatherEnds=Date.now()+WEATHER_INTERVAL;
-    if(next==='zombie'){
-      state.zombies=Array.from({length:3},(_,i)=>({id:'z'+Date.now()+'_'+i,hp:20}));
-      state.nextZombieAttack=Date.now()+4000;
-    } else {
-      state.zombies=[];state.nextZombieAttack=0;
-    }
-    const w=WEATHER[next];toast('Cuaca berubah: '+w.name+'! '+w.desc);
-    render();save();
-  }
   function tick(){
-    const now=Date.now(),delta=Math.max(0,Math.min(3000,now-(state.lastTick||now)));state.lastTick=now;
-    state.players.forEach(p=>p.beds.forEach(b=>{if(b&&b.progress<b.growMs){b.progress=Math.min(b.growMs,b.progress+(delta*multiplier(p,b)));}}));
-    if(now>=state.weatherEnds)changeWeather();
-    if(state.weather==='zombie' && state.zombies.length){
-      if(!state.nextZombieAttack)state.nextZombieAttack=now+4000;
-      if(now>=state.nextZombieAttack){
-        const target=player();
-        if(target.hp>0){target.hp=Math.max(0,target.hp-5);toast('Zombie menyerang '+target.name+'! HP berkurang 5.');}
-        state.nextZombieAttack=now+4000;
-        save();
-      }
-    }
+    const now=Date.now();
     $('weatherTimer').textContent=fmtTime(state.weatherEnds-now);
     renderGarden();renderAction();renderTop();renderInventory();renderCombat();
-    if(Math.floor(now/1000)!==Math.floor((now-delta)/1000))save();
   }
-  $('addPlayerBtn').addEventListener('click',addPlayer);
   document.querySelectorAll('.shop-tab').forEach(b=>b.addEventListener('click',()=>{state.shopTab=b.dataset.tab;renderShop();document.querySelectorAll('.shop-tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===state.shopTab));}));
-  render();save();setInterval(tick,1000);
+
+  const overlay=$('joinOverlay'), joinForm=$('joinForm'), nameInput=$('playerNameInput'), joinError=$('joinError'), joinButton=$('joinButton');
+  nameInput.value=preferredName;
+  function showJoinError(message){ joinError.textContent=message; }
+  function readLegacyPlayer(){
+    if(localStorage.getItem(MIGRATED_KEY)==='1') return null;
+    try{
+      const raw=localStorage.getItem('growGarden2D_v2') || localStorage.getItem('growGarden2D_v1');
+      if(!raw) return null;
+      const old=JSON.parse(raw);
+      if(!Array.isArray(old.players) || !old.players.length) return null;
+      const selected=old.players.find(p=>p.id===old.activePlayer) || old.players[0];
+      return JSON.parse(JSON.stringify(selected));
+    }catch(_){ return null; }
+  }
+  function sendJoin(){
+    const name=(nameInput.value||preferredName||'Petani').trim().slice(0,18);
+    if(!name){showJoinError('Masukkan nama pemain terlebih dahulu.');return;}
+    if(!socket || !socket.connected){showJoinError('Belum terhubung. Pastikan server lokal sedang berjalan.');return;}
+    preferredName=name;localStorage.setItem(NAME_KEY,name);
+    showJoinError('Mengirim permintaan masuk ke server...');joinButton.disabled=true;
+    socket.emit('join',{name,sessionId,legacyPlayer:readLegacyPlayer()});
+  }
+  joinForm.addEventListener('submit',event=>{event.preventDefault();sendJoin();});
+  try { socket=io({ reconnection:true, reconnectionAttempts:Infinity, timeout:5000 }); }
+  catch(err){ showJoinError('Library Socket.IO tidak ditemukan. Jalankan game melalui npm start.'); }
+  if(socket){
+    socket.on('connect',()=>{
+      showJoinError(preferredName?'Menghubungkan kembali ke dunia kebun...':'Server terhubung. Masukkan nama untuk bermain.');
+      if(preferredName) sendJoin();
+    });
+    socket.on('connect_error',()=>showJoinError('Tidak dapat terhubung ke server. Jalankan npm install lalu npm start.'));
+    socket.on('joined',payload=>{
+      myPlayerId=payload.playerId;joined=true;localStorage.setItem(MIGRATED_KEY,'1');state=normalizeState(payload.state);state.activePlayer=myPlayerId;state.selectedBed=null;
+      overlay.style.display='none';joinButton.disabled=false;
+      render();$('saveStatus').textContent='✓ tersambung ke server';
+      toast('Selamat datang, '+(player()?.name||'Petani')+'! Dunia kebun bersama siap dimainkan.');
+    });
+    socket.on('state',shared=>{
+      if(!joined)return;
+      const selected=state.selectedBed, tab=state.shopTab;
+      state=normalizeState(shared);state.activePlayer=myPlayerId;state.selectedBed=selected;state.shopTab=tab;
+      render();
+    });
+    socket.on('join:rejected',payload=>{
+      joined=false;joinButton.disabled=false;overlay.style.display='flex';
+      showJoinError(payload?.message||'Server menolak permintaan masuk.');
+    });
+    socket.on('game:message',message=>toast(message));
+    socket.on('disconnect',()=>{
+      joined=false;overlay.style.display='flex';joinButton.disabled=false;
+      showJoinError('Koneksi ke server terputus. Game akan mencoba tersambung kembali.');
+      $('saveStatus').textContent='server terputus';
+    });
+  }
+  setInterval(()=>{if(joined)tick();},1000);
   window.addEventListener('pagehide',save);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
 })();
 </script>
 </body>

@@ -1,35 +1,75 @@
-# Grow a Garden 2D
+# Grow a Garden 2D — Multiplayer Lokal
 
-Game berkebun 2D berbasis HTML, CSS, dan JavaScript. Tidak memerlukan proses build, framework, atau instalasi dependency.
+Game berkebun 2D dengan dunia bersama untuk maksimal **10 pemain**. Server lokal menyinkronkan pemain, kebun, saldo, inventaris, cuaca, pertumbuhan tanaman, dan serangan zombie.
 
-## Menjalankan di komputer
+## Kebutuhan
 
-1. Buka `index.html` menggunakan browser modern (Google Chrome, Microsoft Edge, Firefox, atau Safari).
-2. Progres permainan disimpan otomatis menggunakan `localStorage` pada browser dan perangkat yang digunakan.
+- Windows, macOS, atau Linux.
+- Node.js versi 18 atau lebih baru (npm sudah termasuk di Node.js).
+- Browser modern seperti Google Chrome, Microsoft Edge, atau Firefox.
 
-## Isi game
+## Menjalankan server di komputer host
 
-- Tiga toko: benih, penjualan hasil panen, dan alat.
-- Berbagai tanaman, termasuk tanaman tambahan dengan harga khusus.
-- Menanam, menumbuhkan, memanen, dan menjual hasil panen.
-- Alat penyiram, robot kebun, sekop, pistol, dan peluru.
-- Cuaca cerah, hujan, kemarau, hujan pelangi, dan serangan zombie.
-- Sistem HP pemain dan pertarungan zombie.
-- Slot pemain lokal maksimal 10.
+1. Unduh dan ekstrak ZIP proyek ini.
+2. Buka folder proyek hasil ekstrak (folder yang berisi `package.json` dan `server.js`).
+3. Buka Terminal / Command Prompt pada folder tersebut.
+4. Jalankan perintah berikut:
 
-## Publikasikan dengan GitHub Pages
+   ```bash
+   npm install
+   npm start
+   ```
+
+5. Biarkan jendela terminal tetap terbuka selama ingin bermain.
+6. Buka browser pada komputer host dan kunjungi:
+
+   **http://localhost:3000**
+
+Server menyimpan dunia permainan secara otomatis ke `data/world.json`. File ini dibuat saat server berjalan dan tidak perlu diunggah ke GitHub.
+
+### Menjalankan di Windows dengan klik dua kali
+
+Jalankan `start.bat`. Script tersebut akan memasang dependency jika belum ada, lalu menjalankan server.
+
+## Mengajak pemain lain di jaringan Wi-Fi yang sama
+
+1. Jalankan server pada komputer host dengan `npm start` atau `start.bat`.
+2. Lihat alamat **Perangkat lain** yang muncul di terminal, misalnya `http://192.168.1.10:3000`.
+3. Pastikan komputer/ponsel pemain lain tersambung ke jaringan Wi-Fi/LAN yang sama.
+4. Pemain lain membuka alamat IP host tersebut pada browser, bukan `localhost`.
+5. Masukkan nama masing-masing. Setiap browser/perangkat mendapatkan satu slot pemain.
+
+Jika perangkat lain tidak dapat terhubung, izinkan Node.js melewati Windows Firewall untuk jaringan Private. Pastikan port TCP 3000 tidak diblokir.
+
+## Aturan multiplayer
+
+- Maksimal 10 kebun/pemain aktif ditampilkan dalam satu dunia. Pemain yang keluar dapat tersimpan di arsip server agar progresnya dapat dipulihkan saat kembali.
+- Satu sesi browser memiliki satu identitas pemain. Saat kembali dengan browser yang sama, pemain dapat melanjutkan kebun sebelumnya. Pada masuk pertama, game juga mencoba memindahkan data pemain aktif dari versi single-player lama di browser ke server.
+- Maksimal 10 pemain online secara bersamaan. Saat pemain keluar, slot dapat digunakan pemain baru; data kebun pemain yang keluar dipindahkan ke arsip server agar progresnya tetap tersimpan dan dapat dipulihkan saat ia kembali dengan browser yang sama.
+- Setiap pemain hanya bisa mengelola kebunnya sendiri, tetapi dapat melihat kebun pemain lain.
+- Semua pemain berbagi kondisi cuaca dan gelombang zombie.
+- Saat gelombang zombie berlangsung, setiap pemain yang sedang online dan memiliki HP di atas 0 menerima serangan 5 HP setiap 4 detik selama masih ada zombie.
+- Dunia disimpan pada komputer host di `data/world.json`. Cadangkan file ini untuk backup.
+
+## Unggah ke GitHub
 
 1. Buat repository baru di GitHub.
-2. Ekstrak ZIP ini di komputer.
-3. Unggah **isi folder** hasil ekstrak ke root repository. Pastikan `index.html` berada langsung di root, bukan di dalam subfolder tambahan.
-4. Buka **Settings → Pages** pada repository.
-5. Pada **Build and deployment**, pilih **Deploy from a branch**.
-6. Pilih branch `main` dan folder `/ (root)`, lalu klik **Save**.
-7. Tunggu proses deployment GitHub Pages selesai. URL situs akan ditampilkan pada halaman Pages repository.
+2. Ekstrak ZIP ini.
+3. Unggah seluruh isi folder proyek ke root repository (termasuk `server.js` dan `package.json`).
+4. Commit perubahan.
 
-## Catatan penyimpanan dan multiplayer
+**Catatan penting:** GitHub menyimpan kode proyek, tetapi GitHub Pages hanya melayani website statis dan tidak menjalankan proses Node.js/Socket.IO. Untuk multiplayer melalui jaringan lokal, jalankan server di komputer host seperti langkah di atas. Agar bisa dimainkan melalui internet dari lokasi berbeda, deploy `server.js` ke layanan hosting Node.js dan atur URL server pada klien.
 
-- Penyimpanan `localStorage` bersifat lokal untuk browser dan perangkat yang sama. Data tidak otomatis tersinkron antarperangkat atau antar-pengunjung situs.
-- Sepuluh slot pemain pada versi ini merupakan simulasi lokal di satu browser, bukan multiplayer online lintas perangkat.
-- Menghapus data situs atau penyimpanan browser dapat menghapus progres permainan.
-- Karena game berupa situs statis, GitHub Pages dapat meng-host game ini tanpa backend.
+## Struktur proyek
+
+```text
+grow-a-garden-github/
+├── index.html        # Antarmuka game 2D dan klien Socket.IO
+├── server.js         # Server multiplayer lokal dan penyimpanan dunia
+├── package.json      # Dependency dan perintah npm start
+├── start.bat         # Peluncur Windows
+├── start.sh          # Peluncur macOS/Linux
+├── .gitignore        # Mengecualikan dependency dan data runtime
+├── .nojekyll         # Penanda konfigurasi repositori
+└── README.md         # Panduan ini
+```

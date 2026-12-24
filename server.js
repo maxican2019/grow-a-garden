@@ -21,7 +21,8 @@ const CROPS = [
   ['blackholeapple', 150000], ['goldenapple', 180000], ['goldencarrot', 195000],
   ['wasteapple', 210000], ['corn', 225000], ['watermelon', 240000],
   ['goldenwatermelon', 255000], ['diamondapple', 270000], ['zombieapple', 285000],
-  ['dates', 300000], ['icecreamtree', 330000]
+  ['dates', 300000], ['cactus', 60000], ['vanilla', 90000],
+  ['venustree', 85000], ['icecreamtree', 330000]
 ];
 const GROW_TIMES = Object.fromEntries(CROPS);
 const CROP_IDS = new Set(CROPS.map(([id]) => id));
@@ -231,7 +232,7 @@ function changeWeather() {
   }
   const labels = {
     clear: 'Cuaca cerah', rain: 'Hujan: tanaman tumbuh 5× lebih cepat',
-    drought: 'Kemarau: semua toko tutup', rainbow: 'Hujan pelangi: harga toko diskon 10%',
+    drought: 'Kemarau: toko buka dengan enam benih khusus musim kemarau', rainbow: 'Hujan pelangi: harga toko diskon 10%',
     zombie: 'Serangan zombie dimulai! Semua pemain, bersiaplah.'
   };
   io.emit('game:message', `Cuaca berubah: ${labels[next]}.`);

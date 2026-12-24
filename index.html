@@ -45,6 +45,7 @@
   .farm-layout{position:relative;z-index:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
   .farm-card{background:rgba(255,252,235,.93);border:2px solid rgba(255,255,255,.9);border-radius:17px;padding:10px;box-shadow:0 5px 0 rgba(65,111,56,.18);min-width:0}
   .farm-card.selected{outline:3px solid #ffcf59;box-shadow:0 0 0 5px rgba(255,207,89,.2),0 5px 0 rgba(65,111,56,.18)}
+  .bed.selected{outline:3px solid #ffcf59;box-shadow:0 0 0 3px rgba(255,207,89,.22),inset 0 4px rgba(255,214,151,.15)}
   .farm-title{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;font-size:12px;font-weight:950}
   .farm-title small{color:#64815a;font-size:10px;font-weight:800}
   .avatar{width:25px;height:31px;display:inline-flex;position:relative;vertical-align:middle;margin-right:5px;flex-shrink:0}
@@ -98,6 +99,18 @@
   .action-panel h3{font-size:14px;margin:0 0 6px}
   .action-panel p{font-size:11px;color:var(--muted);line-height:1.45;margin:0 0 10px}
   .action-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+  .action-popup{background:linear-gradient(145deg,#fffef8,#f4f8e9);border:1px solid #e3e8d6;border-radius:16px;padding:13px;box-shadow:0 5px 16px rgba(41,78,46,.09)}
+  .popup-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:9px}
+  .popup-top h3{font-size:14px;margin:0 0 4px}.popup-top p{font-size:10px;color:var(--muted);line-height:1.4;margin:0}
+  .popup-close{width:28px;height:28px;border-radius:9px;background:#eaf0e2;color:#53694d;font-weight:1000;flex-shrink:0}
+  .popup-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px}
+  .popup-option{display:flex;align-items:center;gap:8px;text-align:left;padding:9px;border:1px solid #e5e8d9;border-radius:11px;background:#fff;color:var(--ink);min-width:0}
+  .popup-option .popup-emoji{font-size:23px;flex-shrink:0}.popup-option .popup-option-info{display:block;min-width:0;flex:1}
+  .popup-option b{display:block;font-size:11px}.popup-option small{display:block;font-size:9px;color:var(--muted);margin-top:2px}
+  .popup-option .popup-action{font-size:9px;font-weight:950;color:#397746;white-space:nowrap}
+  .popup-option.tool-option{background:#fbfcf7}.popup-option:disabled{opacity:.45;filter:grayscale(.5)}
+  .popup-note{font-size:10px;color:#63775c;background:#eef5e6;padding:8px 10px;border-radius:9px;margin-top:9px;line-height:1.4}
+  .seasonal-shop-note{padding:8px 9px;border-radius:10px;background:#fff3d9;color:#835a22;font-size:10px;font-weight:850;margin-bottom:9px;line-height:1.4}
   .action-btn.secondary{background:#e9f1df;color:#426b40}.action-btn.danger{background:#f8e4df;color:#9b4e40}.action-btn.gold{background:#ffdc7c;color:#6b4c10}
   select{padding:9px;border:1px solid #dce4d0;border-radius:9px;background:white;color:var(--ink);width:100%;font-size:11px;font-weight:800}
   .select-label{display:block;font-size:10px;color:var(--muted);font-weight:900;margin:9px 0 5px}
@@ -184,7 +197,7 @@
         <div class="selected-note" id="selectedNote">Pilih lahan milikmu, lalu tanam tunas apel gratis yang sudah tersedia.</div>
       </div>
       <div class="panel-head"><div><h2>🧺 Aksi Petak</h2><div class="subtle" id="bedSelectedLabel">Belum ada petak tanaman dipilih</div></div></div>
-      <div class="action-panel" id="actionPanel"><h3>Pilih salah satu bedeng</h3><p>Klik bedeng kosong untuk menanam benih, atau klik tanaman untuk melihat perawatan dan status pertumbuhannya.</p></div>
+      <div class="action-panel" id="actionPanel"><h3>Pilih salah satu bedeng</h3><p>Klik petak kosong satu kali untuk membuka pop-up benih. Klik tanaman untuk membuka pop-up alat. Tanaman matang dipanen dengan klik dua kali.</p></div>
     </div>
     <aside class="side-stack">
       <div class="panel">
@@ -200,7 +213,6 @@
           <button class="shop-tab" data-tab="tools">🛠️ Alat</button>
         </div>
         <div class="shop-content" id="shopContent"></div>
-        <div class="disabled-overlay"><b>🌵</b><div>TOKO SEDANG TUTUP</div><small>Cuaca kemarau. Tunggu cuaca berganti untuk berbelanja.</small></div>
       </div>
       <div class="panel">
         <div class="panel-head"><h2>🎒 Tas Pemain</h2><span class="subtle" id="inventoryOwner">Pemain 1</span></div>
@@ -222,7 +234,7 @@
   const WEATHER = {
     clear: {name:'Cerah', title:'Cuaca cerah', icon:'☀️', desc:'Cuaca normal. Tanaman tumbuh dengan kecepatan biasa.', dot:'#f6c953'},
     rain: {name:'Hujan', title:'Hujan turun!', icon:'🌧️', desc:'Air hujan menyuburkan kebun. Semua tanaman tumbuh 5× lebih cepat.', dot:'#58a9d3'},
-    drought: {name:'Kemarau', title:'Musim kemarau', icon:'🌵', desc:'Semua toko tutup sementara. Tanaman tetap tumbuh seperti biasa.', dot:'#df9a4a'},
+    drought: {name:'Kemarau', title:'Musim kemarau', icon:'🌵', desc:'Toko tetap buka dengan enam benih khusus musim kemarau. Tanaman tetap tumbuh seperti biasa.', dot:'#df9a4a'},
     rainbow: {name:'Hujan pelangi', title:'Hujan pelangi!', icon:'🌈', desc:'Harga seluruh barang di toko turun 10% selama cuaca ini.', dot:'#bd83d9'},
     zombie: {name:'Serangan zombie', title:'🚨 Serangan zombie!', icon:'🧟', desc:'Zombie menyerang kebun! Beli pistol dan peluru, lalu klik zombie untuk mengalahkannya. Setiap serangan mengurangi 5 HP.', dot:'#bd6258'}
   };
@@ -243,8 +255,12 @@
     {id:'diamondapple', name:'Apel berlian', emoji:'💎🍎', price:2000000, sell:3600000, grow:270_000, desc:'Apel berkilau seperti berlian.'},
     {id:'zombieapple', name:'Apel zombie', emoji:'🧟🍎', price:5000000, sell:9000000, grow:285_000, desc:'Apel misterius yang terinfeksi zombie.'},
     {id:'dates', name:'Kurma', emoji:'🌴', price:9999999, sell:17999998, grow:300_000, desc:'Buah kurma dari pohon istimewa.'},
+    {id:'cactus', name:'Cactus', emoji:'🌵', price:100, sell:180, grow:60_000, desc:'Tanaman gurun yang tahan cuaca panas.'},
+    {id:'vanilla', name:'Vanila', emoji:'🌼', price:10000, sell:18000, grow:90_000, desc:'Tanaman vanila harum untuk kebunmu.'},
+    {id:'venustree', name:'Pohon Venus', emoji:'🪴', price:7000, sell:12600, grow:85_000, desc:'Tanaman Venus unik dengan daun pemangsa.'},
     {id:'icecreamtree', name:'Pohon es krim', emoji:'🍦🌳', price:10000000, sell:18000000, grow:330_000, desc:'Pohon ajaib yang menghasilkan es krim.'}
   ];
+  const DROUGHT_CROP_IDS = ['dates','cactus','vanilla','venustree','icecreamtree','apple'];
   const TOOLS = [
     {id:'water', name:'Alat penyiram', emoji:'🚿', price:20, desc:'5 kali pemakaian. Mempercepat tanaman 2× selama 60 detik.'},
     {id:'robot', name:'Robot kebun', emoji:'🤖', price:250, desc:'Pasang pada satu bedeng. Tanaman di sana tumbuh 3× lebih cepat.'},
@@ -313,8 +329,8 @@
     $('weatherTimer').textContent=fmtTime(state.weatherEnds-Date.now());
     $('farmCountLabel').textContent=state.players.length+' dari '+MAX_PLAYERS+' petak terisi';
     $('activeFarmLabel').textContent='Petak milik '+p.name; $('inventoryOwner').textContent=p.name;
-    $('shopStatus').textContent=activeIsDrought()?'Tutup':'Buka';
-    $('shopPanel').classList.toggle('closed',activeIsDrought());
+    $('shopStatus').textContent=activeIsDrought()?'Buka · Kemarau':'Buka';
+    $('shopPanel').classList.remove('closed');
     $('joinInfo').textContent=onlineCount>=MAX_PLAYERS?'🔒 Kapasitas penuh (10/10 pemain online). Pemain baru belum dapat masuk.':'🌐 '+onlineCount+'/'+MAX_PLAYERS+' pemain online. Bagikan alamat server host kepada teman di jaringan yang sama.';
   }
   function escapeHtml(value){ return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
@@ -329,7 +345,7 @@
       const isActive=pp.id===p.id;
       const beds=pp.beds.map((b,i)=>{
         const selected=isActive && state.selectedBed===i;
-        if(!b) return `<button class="bed empty ${selected?'ready':''}" data-farm="${pp.id}" data-bed="${i}"><span class="plant">＋</span><span class="bed-name">Tanam di sini</span></button>`;
+        if(!b) return `<button class="bed empty ${selected?'selected':''}" data-farm="${pp.id}" data-bed="${i}"><span class="plant">＋</span><span class="bed-name">Tanam di sini</span></button>`;
         const c=crop(b.cropId); const prog=plantProgress(b); const ready=prog>=1;
         const remaining=Math.max(0,b.growMs-b.progress);
         const effects=[]; if(b.robotInstalled)effects.push('🤖'); if(b.wateredUntil>Date.now())effects.push('💧');
@@ -337,29 +353,26 @@
       }).join('');
       return `<div class="farm-card ${isActive?'selected':''}"><div class="farm-title"><span>${avatarMarkup(pp)}${pp.name}</span><small>${isActive?'KEBUNKU':'PETAK'}</small></div><div class="beds">${beds}</div></div>`;
     }).join('');
-    $('farmLayout').querySelectorAll('[data-farm]').forEach(b=>b.addEventListener('click',()=>{
-      const id=b.dataset.farm; const i=Number(b.dataset.bed);
-      if(id!==myPlayerId){ const other=state.players.find(p=>p.id===id); toast('Ini kebun '+(other?.name||'pemain lain')+'. Kamu hanya dapat mengelola kebun sendiri.'); return; }
-      selectBed(i);
-    }));
     const selected=state.selectedBed;
     $('selectedNote').textContent=selected===null?'Pilih salah satu bedeng di kebunmu. Setiap pemain memiliki 6 tempat tanam di dalam satu petak kebun.':'Bedeng '+(selected+1)+' dipilih. Lihat bagian Aksi Petak untuk menanam atau merawat tanaman.';
   }
   function renderAction(){
     const p=player(), idx=state.selectedBed, panel=$('actionPanel');
     $('bedSelectedLabel').textContent=idx===null?'Belum ada petak tanaman dipilih':'Bedeng '+(idx+1)+' · '+escapeHtml(p.name);
-    if(idx===null){panel.innerHTML='<h3>Pilih salah satu bedeng</h3><p>Klik bedeng kosong untuk menanam benih, atau klik tanaman untuk melihat perawatan dan status pertumbuhannya.</p>';return;}
+    if(idx===null){panel.innerHTML='<h3>Pilih salah satu bedeng</h3><p>Klik petak kosong satu kali untuk membuka pop-up benih. Klik tanaman untuk membuka pop-up alat. Tanaman matang dapat dipanen dengan klik dua kali.</p>';return;}
     const b=p.beds[idx];
     if(!b){
       const seeds=CROPS.filter(c=>(p.seeds[c.id]||0)>0);
-      panel.innerHTML=`<h3>🌱 Tanam benih</h3><p>Pilih benih dari tas, lalu tekan tombol tanam. Kamu mendapat satu tunas apel gratis saat mulai bermain.</p>${seeds.length?`<label class="select-label" for="seedSelect">Benih yang tersedia</label><select id="seedSelect">${seeds.map(c=>`<option value="${c.id}">${c.emoji} ${c.name} — tersedia ${p.seeds[c.id]}</option>`).join('')}</select><div class="action-row"><button class="action-btn" id="plantBtn">🌱 Tanam sekarang</button></div>`:'<p><b>Tas benihmu kosong.</b> Kunjungi Toko Benih untuk membeli tanaman.</p>'}`;
-      const btn=$('plantBtn'); if(btn)btn.addEventListener('click',()=>plantSeed(idx,$('seedSelect').value));
+      panel.innerHTML=`<div class="action-popup"><div class="popup-top"><div><h3>🌱 Benih-benihan</h3><p>Pilih benih dari tas untuk langsung menanam di bedeng ${idx+1}.</p></div><button class="popup-close" id="closeActionPopup" aria-label="Tutup">✕</button></div>${seeds.length?`<div class="popup-grid">${seeds.map(c=>`<button class="popup-option" data-plant-seed="${c.id}"><span class="popup-emoji">${c.emoji}</span><span class="popup-option-info"><b>${c.name}</b><small>Stok: ${p.seeds[c.id]}</small></span><span class="popup-action">TANAM</span></button>`).join('')}</div>`:'<p><b>Tas benihmu kosong.</b> Beli benih terlebih dahulu di Toko Kebun.</p><div class="action-row"><button class="action-btn" id="openSeedShopBtn">🌱 Buka toko benih</button></div>'}</div>`;
+      $('closeActionPopup')?.addEventListener('click',()=>{state.selectedBed=null;renderAction();renderGarden();});
+      panel.querySelectorAll('[data-plant-seed]').forEach(btn=>btn.addEventListener('click',()=>plantSeed(idx,btn.dataset.plantSeed)));
+      $('openSeedShopBtn')?.addEventListener('click',()=>{state.shopTab='seeds';renderShop();document.querySelectorAll('.shop-tab').forEach(x=>x.classList.toggle('active',x.dataset.tab==='seeds'));$('shopPanel').scrollIntoView({behavior:'smooth',block:'nearest'});});
       return;
     }
     const c=crop(b.cropId), ready=plantProgress(b)>=1, pct=Math.round(plantProgress(b)*100);
     const activeWater=b.wateredUntil>Date.now();
-    panel.innerHTML=`<h3>${c?.emoji||'🌱'} ${c?.name||'Tanaman'}</h3><p>${ready?'Tanaman sudah matang dan siap dipanen!':`Pertumbuhan ${pct}% · Sisa waktu dasar ${fmtTime(Math.max(0,b.growMs-b.progress))}.`} ${b.robotInstalled?'Robot aktif (3×). ':''}${activeWater?'Penyiraman aktif (2×).':''}</p><div class="action-row">${ready?'<button class="action-btn gold" id="harvestBtn">🧺 Panen</button>':''}<button class="action-btn secondary" id="waterBtn" ${p.tools.water<=0||activeWater?'disabled':''}>💧 Siram (${p.tools.water})</button><button class="action-btn secondary" id="robotBtn" ${p.tools.robot<=0||b.robotInstalled?'disabled':''}>🤖 Pasang robot (${p.tools.robot})</button><button class="action-btn danger" id="shovelBtn" ${p.tools.shovel<=0?'disabled':''}>🪏 Cabut (${p.tools.shovel})</button></div><p style="margin-top:9px;font-size:10px">${b.robotInstalled?'Robot sudah dipasang di bedeng ini. ':''}${activeWater?'Tanaman sedang mendapat efek air. ':''}Hasil panen dapat dijual di Toko Jual Hasil.</p>`;
-    $('harvestBtn')?.addEventListener('click',()=>harvest(idx));
+    panel.innerHTML=`<div class="action-popup"><div class="popup-top"><div><h3>${c?.emoji||'🌱'} Alat untuk ${c?.name||'Tanaman'}</h3><p>${ready?'Tanaman sudah matang. Klik tanaman dua kali untuk memanen.':`Pertumbuhan ${pct}% · Sisa waktu ${fmtTime(Math.max(0,b.growMs-b.progress))}.`}</p></div><button class="popup-close" id="closeActionPopup" aria-label="Tutup">✕</button></div><div class="popup-grid"><button class="popup-option tool-option" id="waterBtn" ${p.tools.water<=0||activeWater?'disabled':''}><span class="popup-emoji">💧</span><span class="popup-option-info"><b>Alat penyiram</b><small>Stok: ${p.tools.water}${activeWater?' · sedang aktif':''}</small></span><span class="popup-action">GUNAKAN</span></button><button class="popup-option tool-option" id="robotBtn" ${p.tools.robot<=0||b.robotInstalled?'disabled':''}><span class="popup-emoji">🤖</span><span class="popup-option-info"><b>Robot kebun</b><small>Stok: ${p.tools.robot}${b.robotInstalled?' · sudah terpasang':''}</small></span><span class="popup-action">PASANG</span></button><button class="popup-option tool-option" id="shovelBtn" ${p.tools.shovel<=0?'disabled':''}><span class="popup-emoji">🪏</span><span class="popup-option-info"><b>Sekop</b><small>Stok: ${p.tools.shovel} · cabut tanaman</small></span><span class="popup-action">GUNAKAN</span></button></div><div class="popup-note">${ready?'🧺 Panen: klik tanaman ini 2 kali dengan cepat.':'🌱 Gunakan alat untuk membantu pertumbuhan atau mencabut tanaman.'} Hasil panen dapat dijual di tab Jual.</div></div>`;
+    $('closeActionPopup')?.addEventListener('click',()=>{state.selectedBed=null;renderAction();renderGarden();});
     $('waterBtn')?.addEventListener('click',()=>waterPlant(idx));
     $('robotBtn')?.addEventListener('click',()=>installRobot(idx));
     $('shovelBtn')?.addEventListener('click',()=>removePlant(idx));
@@ -385,9 +398,12 @@
   function renderShop(){
     const p=player(), tab=state.shopTab;
     document.querySelectorAll('.shop-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+    const seedTab=document.querySelector('.shop-tab[data-tab="seeds"]');
+    if(seedTab)seedTab.textContent=activeIsDrought()?'🌵 Benih Kemarau':'🌱 Benih';
     const root=$('shopContent');
     if(tab==='seeds'){
-      root.innerHTML=`<p class="shop-hint">Pilih benih untuk ditanam. ${state.weather==='rainbow'?'<b>Diskon 10% aktif!</b>':''} Harga mengikuti daftar tanaman.</p><div class="item-list">${CROPS.map(c=>{const cost=price(c);return `<div class="shop-item"><div class="item-icon">${c.emoji}</div><div class="item-info"><b>${c.name}</b><small>Harga ${money(cost)} · Jual ${money(c.sell)}<br>${c.desc}</small></div><button class="buy-btn" data-buy-seed="${c.id}">Beli<span>${money(cost)}</span></button></div>`}).join('')}</div>`;
+      const availableCrops=activeIsDrought()?DROUGHT_CROP_IDS.map(id=>crop(id)).filter(Boolean):CROPS;
+      root.innerHTML=`${activeIsDrought()?'<div class="seasonal-shop-note">🌵 TOKO MUSIM KEMARAU · Hanya 6 benih khusus tersedia selama musim kemarau.</div>':''}<p class="shop-hint">Pilih benih untuk ditanam. ${state.weather==='rainbow'?'<b>Diskon 10% aktif!</b>':''} Harga mengikuti daftar tanaman.</p><div class="item-list">${availableCrops.map(c=>{const cost=price(c);return `<div class="shop-item"><div class="item-icon">${c.emoji}</div><div class="item-info"><b>${c.name}</b><small>Harga ${money(cost)} · Jual ${money(c.sell)}<br>${c.desc}</small></div><button class="buy-btn" data-buy-seed="${c.id}">Beli<span>${money(cost)}</span></button></div>`}).join('')}</div>`;
       root.querySelectorAll('[data-buy-seed]').forEach(b=>b.addEventListener('click',()=>buySeed(b.dataset.buySeed)));
     } else if(tab==='sell'){
       const found=CROPS.filter(c=>(p.crops[c.id]||0)>0);
@@ -401,22 +417,21 @@
   }
   function render(){ renderTop();renderPlayers();renderGarden();renderAction();renderInventory();renderShop();renderCombat(); }
   function buySeed(id){
-    if(activeIsDrought())return toast('Toko tutup karena kemarau.');
-    const c=crop(id),p=player(),cost=price(c); if(p.coins<cost)return toast('Koin tidak cukup untuk membeli '+c.name+'.');
+    if(activeIsDrought()&&!DROUGHT_CROP_IDS.includes(id))return toast('Benih ini tidak tersedia di toko musim kemarau.');
+    const c=crop(id),p=player(),cost=price(c); if(!c)return; if(p.coins<cost)return toast('Koin tidak cukup untuk membeli '+c.name+'.');
     p.coins-=cost;p.seeds[id]=(p.seeds[id]||0)+1;render();save();toast(c.name+' berhasil dibeli!');
   }
   function plantSeed(idx,id){
     const p=player(), c=crop(id); if(!c||p.beds[idx])return;
     if((p.seeds[id]||0)<1)return toast('Benih tidak tersedia.');
     p.seeds[id]--; p.beds[idx]={cropId:id,progress:0,growMs:c.grow,robotInstalled:false,wateredUntil:0};
-    render();save();toast(c.name+' berhasil ditanam!');
+    state.selectedBed=null;render();save();toast(c.name+' berhasil ditanam!');
   }
   function harvest(idx){
     const p=player(),b=p.beds[idx]; if(!b||plantProgress(b)<1)return toast('Tanaman belum siap dipanen.');
-    const c=crop(b.cropId);p.crops[b.cropId]=(p.crops[b.cropId]||0)+1;p.beds[idx]=null;render();save();toast('Panen '+c.name+' berhasil! Buka Toko Jual untuk mendapat koin.');
+    const c=crop(b.cropId);p.crops[b.cropId]=(p.crops[b.cropId]||0)+1;p.beds[idx]=null;state.selectedBed=null;render();save();toast('Panen '+c.name+' berhasil! Buka Toko Jual untuk mendapat koin.');
   }
   function buyTool(id){
-    if(activeIsDrought())return toast('Toko tutup karena kemarau.');
     const t=TOOLS.find(x=>x.id===id),p=player();
     if(!t)return;
     const cost=price(t);
@@ -463,6 +478,22 @@
     $('weatherTimer').textContent=fmtTime(state.weatherEnds-now);
     renderGarden();renderAction();renderTop();renderInventory();renderCombat();
   }
+  let lastGardenTap={key:'',time:0};
+  $('farmLayout').addEventListener('click',event=>{
+    const bedButton=event.target.closest('[data-farm]');
+    if(!bedButton)return;
+    const id=bedButton.dataset.farm, idx=Number(bedButton.dataset.bed);
+    if(id!==myPlayerId){const other=state.players.find(p=>p.id===id);toast('Ini kebun '+(other?.name||'pemain lain')+'. Kamu hanya dapat mengelola kebun sendiri.');return;}
+    const p=player(), bed=p.beds[idx], key=id+':'+idx, now=Date.now();
+    if(bed&&plantProgress(bed)>=1&&lastGardenTap.key===key&&now-lastGardenTap.time<=1100){
+      lastGardenTap={key:'',time:0};state.selectedBed=idx;harvest(idx);return;
+    }
+    lastGardenTap={key,time:now};
+    state.selectedBed=idx;
+    $('farmLayout').querySelectorAll('[data-farm]').forEach(el=>el.classList.toggle('selected',el.dataset.farm===myPlayerId&&Number(el.dataset.bed)===idx));
+    renderAction();
+    if(bed&&plantProgress(bed)>=1)toast('Tanaman matang — klik sekali lagi untuk panen.');
+  });
   document.querySelectorAll('.shop-tab').forEach(b=>b.addEventListener('click',()=>{state.shopTab=b.dataset.tab;renderShop();document.querySelectorAll('.shop-tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===state.shopTab));}));
 
   const overlay=$('joinOverlay'), joinForm=$('joinForm'), nameInput=$('playerNameInput'), joinError=$('joinError'), joinButton=$('joinButton');

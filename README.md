@@ -2,6 +2,21 @@
 
 Game berkebun 2D dengan dunia bersama untuk maksimal **10 pemain**. Server lokal menyinkronkan pemain, kebun, saldo, inventaris, cuaca, pertumbuhan tanaman, dan serangan zombie.
 
+## Cara termudah: browser sebagai server (tanpa hosting, tanpa Node.js)
+
+1. Upload semua file ke repository GitHub, lalu aktifkan **Settings → Pages → Deploy from a branch → main / root**.
+2. Host membuka link GitHub Pages, mengisi nama, **mengosongkan kode room**, lalu menekan Masuk.
+3. Host klik tombol **HOST • Kode** di bawah layar untuk menyalin link, lalu mengirimnya ke teman.
+4. Teman membuka link itu (atau memasukkan kode room) dan mengisi nama.
+
+Catatan:
+- Tab host harus tetap terbuka (jangan ditutup atau diminimalkan lama). Jika host keluar, semua pemain terputus.
+- Perlu internet untuk mempertemukan pemain (layanan gratis PeerJS). Jaringan kantor/sekolah/seluler tertentu dapat memblokir koneksi antar perangkat.
+- Dunia disimpan di browser host (localStorage). Menghapus data browser akan menghapus progres.
+- Untuk mencoba di satu komputer, pakai browser kedua atau jendela incognito.
+
+Bagian di bawah adalah cara alternatif lewat **alamat IP** di Wi-Fi/LAN yang sama.
+
 ## Kebutuhan
 
 - Windows, macOS, atau Linux.
@@ -58,13 +73,14 @@ Jika perangkat lain tidak dapat terhubung, izinkan Node.js melewati Windows Fire
 3. Unggah seluruh isi folder proyek ke root repository (termasuk `server.js` dan `package.json`).
 4. Commit perubahan.
 
-**Catatan penting:** GitHub menyimpan kode proyek, tetapi GitHub Pages hanya melayani website statis dan tidak menjalankan proses Node.js/Socket.IO. Untuk multiplayer melalui jaringan lokal, jalankan server di komputer host seperti langkah di atas. Agar bisa dimainkan melalui internet dari lokasi berbeda, deploy `server.js` ke layanan hosting Node.js dan atur URL server pada klien.
+**Catatan:** mode kode room berjalan di GitHub Pages. Untuk mode IP, GitHub menyimpan kode proyek, tetapi GitHub Pages hanya melayani website statis dan tidak menjalankan proses Node.js/Socket.IO. Untuk multiplayer melalui jaringan lokal, jalankan server di komputer host seperti langkah di atas. Agar bisa dimainkan melalui internet dari lokasi berbeda, deploy `server.js` ke layanan hosting Node.js dan atur URL server pada klien.
 
 ## Struktur proyek
 
 ```text
 grow-a-garden-github/
 ├── index.html        # Antarmuka game 2D dan klien Socket.IO
+├── net.js            # Mode browser sebagai server (WebRTC)
 ├── server.js         # Server multiplayer lokal dan penyimpanan dunia
 ├── package.json      # Dependency dan perintah npm start
 ├── start.bat         # Peluncur Windows

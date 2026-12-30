@@ -22,7 +22,11 @@ const CROPS = [
   ['wasteapple', 210000], ['corn', 225000], ['watermelon', 240000],
   ['goldenwatermelon', 255000], ['diamondapple', 270000], ['zombieapple', 285000],
   ['dates', 300000], ['cactus', 60000], ['vanilla', 90000],
-  ['venustree', 85000], ['icecreamtree', 330000]
+  ['venustree', 85000], ['icecreamtree', 330000],
+  ['grape', 360000], ['mysterytree', 390000], ['earthtree', 420000],
+  ['firetree', 450000], ['jupitertree', 480000], ['pumpkin', 100000],
+  ['durian', 110000], ['jasmine', 120000], ['balltree', 510000],
+  ['dolltree', 540000]
 ];
 const GROW_TIMES = Object.fromEntries(CROPS);
 const CROP_IDS = new Set(CROPS.map(([id]) => id));

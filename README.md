@@ -64,6 +64,7 @@ Jika perangkat lain tidak dapat terhubung, izinkan Node.js melewati Windows Fire
 - Setiap pemain hanya bisa mengelola kebunnya sendiri, tetapi dapat melihat kebun pemain lain.
 - Semua pemain berbagi kondisi cuaca dan gelombang zombie.
 - Saat musim kemarau, Toko Kebun tetap buka dan tab Benih menampilkan enam pilihan khusus: Kurma ($9.999.999), Cactus ($100), Vanila ($10.000), Pohon Venus ($7.000), Pohon es krim ($10.000.000), dan Apel ($1).
+- Tambahan 10 tanaman untuk toko pada musim selain kemarau: Anggur ($55.555.555), Pohon misterius ($100.000.000), Pohon bumi ($555.555.555), Pohon api ($999.999.999), Pohon Jupiter ($5.000.000.000), Labu ($200), Durian ($111), Bunga melati ($110), Pohon bola ($9.999.999.999), dan Pohon boneka ($55.555.555.555).
 - Klik petak kosong satu kali untuk membuka pop-up benih dan menanam. Klik tanaman untuk membuka pop-up alat. Tanaman yang sudah matang dipanen dengan klik dua kali pada tanaman.
 - Saat gelombang zombie berlangsung, setiap pemain yang sedang online dan memiliki HP di atas 0 menerima serangan 5 HP setiap 4 detik selama masih ada zombie.
 - Dunia disimpan pada komputer host di `data/world.json`. Cadangkan file ini untuk backup.

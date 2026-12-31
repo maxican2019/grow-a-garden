@@ -26,11 +26,13 @@ const CROPS = [
   ['grape', 360000], ['mysterytree', 390000], ['earthtree', 420000],
   ['firetree', 450000], ['jupitertree', 480000], ['pumpkin', 100000],
   ['durian', 110000], ['jasmine', 120000], ['balltree', 510000],
-  ['dolltree', 540000]
+  ['dolltree', 540000], ['alientree', 570000], ['startree', 600000],
+  ['numbertree', 630000]
 ];
 const GROW_TIMES = Object.fromEntries(CROPS);
 const CROP_IDS = new Set(CROPS.map(([id]) => id));
-const WEATHER_TYPES = ['clear', 'rain', 'drought', 'rainbow', 'zombie'];
+const WEATHER_TYPES = ['clear', 'rain', 'drought', 'rainbow', 'zombie', 'asteroid'];
+const ASTEROID_SURVIVORS = new Set(['alientree', 'blackholeapple', 'jupitertree', 'earthtree', 'mysterytree', 'startree', 'numbertree']);
 const SHIRTS = ['#69a9da','#ed9a68','#a68ad8','#e17f9b','#6eb59c','#c09a56','#7d9bcf','#d17958','#88ae5e','#bb83b6'];
 const SKINS = ['#e8bd91','#dca87b','#f0c9a3','#b9815e','#e4b48d'];
 
@@ -82,7 +84,7 @@ function normalizePlayer(saved, index) {
   p.id = String(saved?.id || fallback.id);
   p.name = cleanName(saved?.name || fallback.name);
   p.online = false;
-  p.coins = int(saved?.coins, 50, 9_000_000_000_000);
+  p.coins = int(saved?.coins, 50, 1_000_000_000_000_000_000);
   p.hp = int(saved?.hp, 100, 100);
   p.seeds = { apple: 0 };
   p.crops = {};
@@ -131,7 +133,7 @@ function loadWorld() {
       ? Number(data.weatherEnds)
       : Date.now() + WEATHER_INTERVAL;
     world.zombies = Array.isArray(data.zombies)
-      ? data.zombies.slice(0, 20).map((z, i) => ({ id: String(z.id || `z${i}`), hp: int(z.hp, 20, 20) }))
+      ? data.zombies.slice(0, 20).map((z, i) => ({ id: String(z.id || `z${i}`), hp: int(z.hp, 10, 10) }))
       : [];
     world.nextZombieAttack = world.weather === 'zombie' && world.zombies.length
       ? (Number(data.nextZombieAttack) > Date.now() ? Number(data.nextZombieAttack) : Date.now() + ZOMBIE_ATTACK_INTERVAL)
@@ -188,7 +190,7 @@ function getPlayerForSocket(socket) {
 
 function sanitizePlayerUpdate(current, update) {
   if (!update || typeof update !== 'object') return;
-  current.coins = int(update.coins, current.coins, 9_000_000_000_000);
+  current.coins = int(update.coins, current.coins, 1_000_000_000_000_000_000);
 
   const seeds = {};
   const crops = {};
@@ -218,9 +220,23 @@ function sanitizePlayerUpdate(current, update) {
 function startZombieWeather() {
   world.zombies = Array.from({ length: 3 }, (_, i) => ({
     id: `z${Date.now()}_${i}_${Math.random().toString(16).slice(2, 6)}`,
-    hp: 20
+    hp: 10
   }));
   world.nextZombieAttack = Date.now() + ZOMBIE_ATTACK_INTERVAL;
+}
+
+function strikeAsteroid() {
+  let destroyed = 0;
+  for (const player of world.players) {
+    for (let i = 0; i < player.beds.length; i += 1) {
+      const bed = player.beds[i];
+      if (bed && !ASTEROID_SURVIVORS.has(bed.cropId)) {
+        player.beds[i] = null;
+        destroyed += 1;
+      }
+    }
+  }
+  return destroyed;
 }
 
 function changeWeather() {
@@ -234,13 +250,29 @@ function changeWeather() {
     world.zombies = [];
     world.nextZombieAttack = 0;
   }
+  let asteroidResult = '';
+  if (next === 'asteroid') {
+    const destroyed = strikeAsteroid();
+    asteroidResult = ` ${destroyed} tanaman yang tidak tahan asteroid musnah.`;
+  }
   const labels = {
     clear: 'Cuaca cerah', rain: 'Hujan: tanaman tumbuh 5× lebih cepat',
     drought: 'Kemarau: toko buka dengan enam benih khusus musim kemarau', rainbow: 'Hujan pelangi: harga toko diskon 10%',
-    zombie: 'Serangan zombie dimulai! Semua pemain, bersiaplah.'
+    zombie: 'Serangan zombie dimulai! Setiap zombie memiliki 10 HP dan membutuhkan 10 tembakan',
+    asteroid: 'Asteroid jatuh! Hanya Pohon alien, Apel black hole, Pohon Jupiter, Pohon bumi, Pohon misterius, Pohon bintang, dan Pohon angka yang selamat.'
   };
-  io.emit('game:message', `Cuaca berubah: ${labels[next]}.`);
+  io.emit('game:message', `Cuaca berubah: ${labels[next]}.${asteroidResult}`);
   persist(true);
+}
+
+function restartPlayerAfterDeath(player) {
+  const index = world.players.indexOf(player);
+  const fresh = makePlayer(player.id, player.name, Math.max(0, index));
+  Object.assign(player, fresh);
+  const socketId = playerSocket.get(player.id);
+  const clientSocket = socketId ? io.sockets.sockets.get(socketId) : null;
+  if (clientSocket) clientSocket.emit('player:restart', { playerId: player.id, state: snapshot() });
+  io.emit('game:message', `${player.name} kehabisan HP. Kebunnya direset dan permainan dimulai ulang.`);
 }
 
 function serverTick() {
@@ -262,8 +294,13 @@ function serverTick() {
 
   if (world.weather === 'zombie' && world.zombies.length && now >= world.nextZombieAttack) {
     const attacked = world.players.filter(p => p.online && p.hp > 0);
-    for (const p of attacked) p.hp = Math.max(0, p.hp - 5);
+    const defeatedPlayers = [];
+    for (const p of attacked) {
+      p.hp = Math.max(0, p.hp - 5);
+      if (p.hp === 0) defeatedPlayers.push(p);
+    }
     if (attacked.length) io.emit('game:message', 'Zombie menyerang! HP setiap pemain online berkurang 5.');
+    for (const p of defeatedPlayers) restartPlayerAfterDeath(p);
     world.nextZombieAttack = now + ZOMBIE_ATTACK_INTERVAL;
     persist(true);
   }
@@ -363,8 +400,14 @@ io.on('connection', socket => {
     const index = world.zombies.findIndex(z => z.id === String(zombieId));
     if (index < 0) return;
     player.weapons.bullets -= 1;
-    const defeated = world.zombies.splice(index, 1)[0];
-    io.emit('game:message', `${player.name} mengalahkan satu zombie!`);
+    const zombie = world.zombies[index];
+    zombie.hp = Math.max(0, int(zombie.hp, 10, 10) - 1);
+    if (zombie.hp <= 0) {
+      world.zombies.splice(index, 1);
+      io.emit('game:message', `${player.name} mengalahkan satu zombie setelah 10 tembakan!`);
+    } else {
+      io.emit('game:message', `${player.name} mengenai zombie! Sisa HP zombie: ${zombie.hp}/10.`);
+    }
     persist(true);
     broadcast();
   });

@@ -10,7 +10,7 @@ Game berkebun 2D dengan dunia bersama untuk maksimal **10 pemain**. Server lokal
 4. Teman membuka link itu (atau memasukkan kode room) dan mengisi nama.
 
 Catatan:
-- Tab host harus tetap terbuka (jangan ditutup atau diminimalkan lama). Jika host keluar, semua pemain terputus.
+- Tab host harus tetap terbuka (jangan ditutup atau diminimalkan lama). Jika host keluar atau me-refresh halaman, koneksi pemain lain terputus sementara; host dapat masuk kembali dan room akan mencoba dipulihkan dengan kode yang sama. Setelah refresh, bagikan ulang tautan bila teman belum tersambung kembali.
 - Perlu internet untuk mempertemukan pemain (layanan gratis PeerJS). Jaringan kantor/sekolah/seluler tertentu dapat memblokir koneksi antar perangkat.
 - Dunia disimpan di browser host (localStorage). Menghapus data browser akan menghapus progres.
 - Untuk mencoba di satu komputer, pakai browser kedua atau jendela incognito.
@@ -92,3 +92,11 @@ grow-a-garden-github/
 ├── .nojekyll         # Penanda konfigurasi repositori
 └── README.md         # Panduan ini
 ```
+
+
+## Pembaruan cuaca dan pertahanan
+
+- Saat HP pemain mencapai 0 dalam serangan zombie, kebun dan inventaris pemain tersebut direset ke kondisi awal, lalu permainan dimulai ulang otomatis.
+- Zombie memiliki 10 HP; setiap peluru mengurangi 1 HP sehingga diperlukan 10 tembakan untuk mengalahkan satu zombie.
+- Cuaca asteroid menghancurkan tanaman di bedeng kecuali Pohon alien, Apel black hole, Pohon Jupiter, Pohon bumi, Pohon misterius, Pohon bintang, dan Pohon angka.
+- Tanaman baru: Pohon alien ($10.000), Pohon bintang ($999.999.999.999), dan Pohon angka ($100.000.000.000.000.000).

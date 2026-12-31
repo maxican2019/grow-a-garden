@@ -186,7 +186,7 @@
       <div class="zombie-health"><strong id="hpText">HP 100/100</strong><div class="hp-track"><i id="hpBar"></i></div></div>
     </div>
     <div class="zombie-arena" id="zombieArena"></div>
-    <div class="zombie-tip">Cara bertahan: beli pistol seharga $10 dan peluru seharga $5 untuk 10 butir di Toko Alat. Saat cuaca serangan zombie, klik zombie untuk menembaknya. Setiap zombie menyerang akan mengurangi 5 HP pemain.</div>
+    <div class="zombie-tip">Cara bertahan: beli pistol seharga $10 dan peluru seharga $5 untuk 10 butir di Toko Alat. Saat cuaca serangan zombie, klik zombie untuk menembaknya. Setiap zombie memiliki 10 HP sehingga membutuhkan 10 tembakan. Serangan zombie mengurangi 5 HP pemain.</div>
   </section>
   <section class="layout">
     <div class="panel">
@@ -223,7 +223,7 @@
   <div class="footer-note">Game 2D multiplayer lokal · Dunia dan progres tersimpan di server (<span class="save-status" id="saveStatus">menunggu server</span>) · Karakter faceless. Maksimal 10 pemain.</div>
 </main>
 <div class="message" id="message"></div>
-<script src="/socket.io/socket.io.js"></script>
+<script src="socket.io/socket.io.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="net.js"></script>
 <script>
@@ -236,7 +236,8 @@
     rain: {name:'Hujan', title:'Hujan turun!', icon:'🌧️', desc:'Air hujan menyuburkan kebun. Semua tanaman tumbuh 5× lebih cepat.', dot:'#58a9d3'},
     drought: {name:'Kemarau', title:'Musim kemarau', icon:'🌵', desc:'Toko tetap buka dengan enam benih khusus musim kemarau. Tanaman tetap tumbuh seperti biasa.', dot:'#df9a4a'},
     rainbow: {name:'Hujan pelangi', title:'Hujan pelangi!', icon:'🌈', desc:'Harga seluruh barang di toko turun 10% selama cuaca ini.', dot:'#bd83d9'},
-    zombie: {name:'Serangan zombie', title:'🚨 Serangan zombie!', icon:'🧟', desc:'Zombie menyerang kebun! Beli pistol dan peluru, lalu klik zombie untuk mengalahkannya. Setiap serangan mengurangi 5 HP.', dot:'#bd6258'}
+    zombie: {name:'Serangan zombie', title:'🚨 Serangan zombie!', icon:'🧟', desc:'Zombie menyerang kebun! Setiap zombie memiliki 10 HP dan membutuhkan 10 tembakan. Setiap serangan mengurangi 5 HP pemain.', dot:'#bd6258'},
+    asteroid: {name:'Asteroid jatuh', title:'☄️ Asteroid jatuh!', icon:'☄️', desc:'Asteroid menghantam kebun! Hanya Pohon alien, Apel black hole, Pohon Jupiter, Pohon bumi, Pohon misterius, Pohon bintang, dan Pohon angka yang bertahan.', dot:'#7767ad'}
   };
   const CROPS = [
     {id:'apple', name:'Apel', emoji:'🍎', price:1, sell:3, grow:25_000, desc:'Buah merah yang mudah ditanam.'},
@@ -268,14 +269,17 @@
     {id:'durian', name:'Durian', emoji:'🥭', price:111, sell:199, grow:110_000, desc:'Buah berduri dengan aroma khas.'},
     {id:'jasmine', name:'Bunga melati', emoji:'🌼', price:110, sell:198, grow:120_000, desc:'Bunga melati yang harum.'},
     {id:'balltree', name:'Pohon bola', emoji:'⚽🌳', price:9999999999, sell:17999999998, grow:510_000, desc:'Pohon ajaib yang menghasilkan bola.'},
-    {id:'dolltree', name:'Pohon boneka', emoji:'🧸🌳', price:55555555555, sell:99999999999, grow:540_000, desc:'Pohon langka yang menghasilkan boneka.'}
+    {id:'dolltree', name:'Pohon boneka', emoji:'🧸🌳', price:55555555555, sell:99999999999, grow:540_000, desc:'Pohon langka yang menghasilkan boneka.'},
+    {id:'alientree', name:'Pohon alien', emoji:'👽🌳', price:10000, sell:18000, grow:570_000, desc:'Pohon dari dunia lain yang tahan hantaman asteroid.'},
+    {id:'startree', name:'Pohon bintang', emoji:'⭐🌳', price:999999999999, sell:1799999999998, grow:600_000, desc:'Pohon kosmik yang tetap hidup saat asteroid jatuh.'},
+    {id:'numbertree', name:'Pohon angka', emoji:'🔢🌳', price:100000000000000000, sell:180000000000000000, grow:630_000, desc:'Pohon dengan nilai luar biasa yang tahan asteroid.'}
   ];
   const DROUGHT_CROP_IDS = ['dates','cactus','vanilla','venustree','icecreamtree','apple'];
   const TOOLS = [
     {id:'water', name:'Alat penyiram', emoji:'🚿', price:20, desc:'5 kali pemakaian. Mempercepat tanaman 2× selama 60 detik.'},
     {id:'robot', name:'Robot kebun', emoji:'🤖', price:250, desc:'Pasang pada satu bedeng. Tanaman di sana tumbuh 3× lebih cepat.'},
     {id:'shovel', name:'Sekop', emoji:'🪏', price:15, desc:'1 kali pemakaian untuk mencabut tanaman yang salah ditanam.'},
-    {id:'pistol', name:'Pistol', emoji:'🔫', price:10, desc:'Senjata untuk mengalahkan zombie. Satu klik memakai 1 peluru dan mengalahkan 1 zombie.'},
+    {id:'pistol', name:'Pistol', emoji:'🔫', price:10, desc:'Senjata untuk melawan zombie. Setiap tembakan mengurangi 1 HP zombie; butuh 10 tembakan untuk mengalahkan satu zombie.'},
     {id:'bullets', name:'Peluru (10 butir)', emoji:'🔸', price:5, desc:'Membeli 10 peluru untuk pistol.'}
   ];
   const $ = id => document.getElementById(id);
@@ -399,10 +403,10 @@
     panel.classList.toggle('active',active);
     $('hpText').textContent='HP '+p.hp+'/100';
     $('hpBar').style.width=p.hp+'%';
-    $('zombieHint').textContent=active ? (state.zombies.length ? 'Klik zombie untuk menembak. Setiap serangan zombie mengurangi 5 HP pemain.' : 'Semua zombie berhasil dikalahkan! Bertahan sampai cuaca berganti.') : 'Klik zombie untuk menembak dan melindungi kebunmu.';
+    $('zombieHint').textContent=active ? (state.zombies.length ? 'Klik zombie untuk menembak. Setiap zombie memiliki 10 HP dan membutuhkan 10 tembakan.' : 'Semua zombie berhasil dikalahkan! Bertahan sampai cuaca berganti.') : 'Setiap zombie memiliki 10 HP. Klik 10 kali untuk mengalahkannya.';
     if(!active){ arena.innerHTML=''; return; }
     if(!state.zombies.length){ arena.innerHTML='<div style="padding:12px;color:#527d45;font-size:13px;font-weight:900">🎉 Semua zombie sudah dikalahkan. Kebun aman untuk sementara!</div>'; return; }
-    arena.innerHTML=state.zombies.map((z,i)=>`<button class="zombie-card" data-zombie="${z.id}" title="Klik untuk menembak"><span class="zombie-emoji">🧟</span><span>Zombie ${i+1}</span><small>HP ${z.hp} · Klik tembak</small></button>`).join('');
+    arena.innerHTML=state.zombies.map((z,i)=>`<button class="zombie-card" data-zombie="${z.id}" title="Klik untuk menembak"><span class="zombie-emoji">🧟</span><span>Zombie ${i+1}</span><small>HP ${z.hp}/10 · Klik tembak</small></button>`).join('');
     arena.querySelectorAll('[data-zombie]').forEach(b=>b.addEventListener('click',()=>shootZombie(b.dataset.zombie)));
   }
   function renderShop(){
@@ -554,6 +558,26 @@
       showJoinError(payload?.message||'Server menolak permintaan masuk.');
     });
     socket.on('game:message',message=>toast(message));
+    socket.on('player:restart',payload=>{
+      if(payload?.state){
+        myPlayerId=payload.playerId||myPlayerId;
+        state=normalizeState(payload.state);
+        state.activePlayer=myPlayerId;
+        state.selectedBed=null;
+      }
+      joined=true;
+      overlay.style.display='flex';
+      joinButton.disabled=true;
+      showJoinError('Nyawa habis! Kebun dan inventaris pemain direset. Permainan dimulai ulang...');
+      $('saveStatus').textContent='memulai ulang permainan';
+      render();
+      setTimeout(()=>{
+        overlay.style.display='none';
+        joinButton.disabled=false;
+        joinError.textContent='';
+        $('saveStatus').textContent='✓ permainan dimulai ulang';
+      },1400);
+    });
     socket.on('disconnect',()=>{
       joined=false;overlay.style.display='flex';joinButton.disabled=false;
       showJoinError('Koneksi ke server terputus. Game akan mencoba tersambung kembali.');

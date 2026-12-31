@@ -26,6 +26,17 @@
   const local = emitter();   // event yang diterima game di browser ini
   let send = null;           // pengirim event ke server (lokal atau remote)
   let starting = false;
+  let activePeer = null;
+  let pageLeaving = false;
+
+  // Tutup koneksi PeerJS secara eksplisit ketika halaman di-refresh/ditutup.
+  // Ini membantu melepas ID room agar host bisa membuat ulang room yang sama.
+  window.addEventListener('pagehide', () => {
+    pageLeaving = true;
+    if (activePeer && !activePeer.destroyed) {
+      try { activePeer.destroy(); } catch (_) {}
+    }
+  });
 
   function fail(message) {
     starting = false; send = null;
@@ -98,39 +109,76 @@
   function host(first) {
     const code = localStorage.getItem('gag2d_room') || newCode();
     localStorage.setItem('gag2d_room', code);
-    const peer = new Peer(PREFIX + code);
     let opened = false;
-    peer.on('open', () => {
-      if (opened) return;
-      opened = true;
-      startServer(connect => {
-        const me = connect((e, d) => local.fire(e, d), () => {});
-        send = (e, d) => me.receive(e, copy(d));
-        peer.on('connection', conn => conn.on('open', () => {
-          const remote = connect((e, d) => conn.open && conn.send(JSON.stringify([e, d])), () => setTimeout(() => conn.close(), 200));
-          conn.on('data', raw => { try { const [e, d] = JSON.parse(raw); remote.receive(e, d); } catch (err) { console.error(err); } });
-          conn.on('close', () => remote.drop());
-          conn.on('error', () => remote.drop());
-          conn.on('iceStateChanged', s => { if (s === 'failed' || s === 'disconnected' || s === 'closed') remote.drop(); });
-        }));
-        showRoom(code);
-        send(...first);
-      }).catch(err => { peer.destroy(); fail('Gagal memulai host: ' + err.message); });
-    });
-    peer.on('disconnected', () => { if (!peer.destroyed) setTimeout(() => !peer.destroyed && peer.reconnect(), 2000); });
-    peer.on('error', err => {
-      if (opened) return console.warn(err);
-      peer.destroy();
-      fail(err.type === 'unavailable-id' ? 'Room ini masih terbuka di tab lain. Tutup tab itu lalu coba lagi.' : 'Gagal membuat room. Periksa koneksi internet.');
-    });
+    let attempts = 0;
+    let retryTimer = null;
+
+    const connectHost = () => {
+      if (pageLeaving) return;
+      let peer;
+      try {
+        peer = new Peer(PREFIX + code);
+        activePeer = peer;
+      } catch (err) {
+        fail('Tidak dapat membuat koneksi room. Periksa koneksi internet lalu coba lagi.');
+        return;
+      }
+
+      peer.on('open', () => {
+        if (opened || pageLeaving) return;
+        opened = true;
+        startServer(connect => {
+          const me = connect((e, d) => local.fire(e, d), () => {});
+          send = (e, d) => me.receive(e, copy(d));
+          peer.on('connection', conn => conn.on('open', () => {
+            const remote = connect((e, d) => conn.open && conn.send(JSON.stringify([e, d])), () => setTimeout(() => conn.close(), 200));
+            conn.on('data', raw => { try { const [e, d] = JSON.parse(raw); remote.receive(e, d); } catch (err) { console.error(err); } });
+            conn.on('close', () => remote.drop());
+            conn.on('error', () => remote.drop());
+            conn.on('iceStateChanged', s => { if (s === 'failed' || s === 'disconnected' || s === 'closed') remote.drop(); });
+          }));
+          showRoom(code);
+          send(...first);
+        }).catch(err => {
+          try { peer.destroy(); } catch (_) {}
+          if (activePeer === peer) activePeer = null;
+          fail('Gagal memulai host: ' + err.message);
+        });
+      });
+
+      peer.on('disconnected', () => {
+        if (!peer.destroyed && !pageLeaving) setTimeout(() => !peer.destroyed && peer.reconnect(), 2000);
+      });
+      peer.on('error', err => {
+        if (opened || pageLeaving) return console.warn(err);
+        try { peer.destroy(); } catch (_) {}
+        if (activePeer === peer) activePeer = null;
+
+        // Setelah refresh, PeerJS terkadang masih menahan ID room lama
+        // beberapa detik. Coba lagi dengan kode yang sama agar tautan undangan tetap berlaku.
+        if (err.type === 'unavailable-id' && attempts < 6) {
+          attempts += 1;
+          $('joinError').textContent = 'Memulihkan room lama… mencoba lagi (' + attempts + '/6).';
+          retryTimer = setTimeout(connectHost, Math.min(1000 * attempts, 5000));
+          return;
+        }
+        if (retryTimer) clearTimeout(retryTimer);
+        fail(err.type === 'unavailable-id'
+          ? 'Room masih aktif di tab/perangkat lain. Kembali ke tab host tersebut atau tutup tab lama, lalu coba lagi.'
+          : 'Gagal membuat room. Periksa koneksi internet dan coba lagi.');
+      });
+    };
+
+    connectHost();
   }
 
   function joinRoom(code, first) {
     const peer = new Peer();
+    activePeer = peer;
     let done = false;
     const lost = message => {
       if (done) return;
-      done = true; clearTimeout(timer); peer.destroy(); fail(message);
+      done = true; clearTimeout(timer); peer.destroy(); if (activePeer === peer) activePeer = null; fail(message);
     };
     const timer = setTimeout(() => lost('Room tidak merespons. Periksa kode dan pastikan tab host masih terbuka.'), 15000);
     peer.on('open', () => {
